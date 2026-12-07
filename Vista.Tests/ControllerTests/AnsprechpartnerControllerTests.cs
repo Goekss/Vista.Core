@@ -16,7 +16,7 @@ public class AnsprechpartnerControllerTests
 
     private AnsprechpartnerController CreateController(AppDbContext db)
     {
-        return new AnsprechpartnerController(db, TestDbHelper.CreateLogger<AnsprechpartnerController>())
+        return new AnsprechpartnerController(db, TestDbHelper.CreateLogger<AnsprechpartnerController>(), TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext
             {

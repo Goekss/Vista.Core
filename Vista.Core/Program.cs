@@ -123,6 +123,8 @@ builder.Services.AddScoped<FileStorageService>();
 // VIKA ChatBot — Semantic Kernel + Ollama (tam kapalı sistem, dış API yok)
 builder.Services.Configure<VikaOptions>(builder.Configuration.GetSection(VikaOptions.SectionName));
 var vikaConfig = builder.Configuration.GetSection(VikaOptions.SectionName).Get<VikaOptions>() ?? new VikaOptions();
+// CRM yapı kuralları (Kunde → Filiale → Ansprechpartner)
+builder.Services.Configure<CrmOptions>(builder.Configuration.GetSection(CrmOptions.SectionName));
 foreach (var fehler in vikaConfig.Validierungsfehler())
     Log.Warning("VIKA Konfiguration: {Fehler}", fehler);
 

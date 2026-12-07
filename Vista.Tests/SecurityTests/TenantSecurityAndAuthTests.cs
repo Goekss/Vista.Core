@@ -30,7 +30,7 @@ public class TenantSecurityAndAuthTests
         var mockStorageLogger = new Mock<ILogger<FileStorageService>>();
         var fileStorage = new Mock<FileStorageService>(MockBehavior.Loose, mockEnv.Object, mockStorageLogger.Object).Object;
 
-        var controller = new KundeController(db, logger, fileStorage)
+        var controller = new KundeController(db, logger, fileStorage, TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext
             {

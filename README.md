@@ -209,7 +209,7 @@ docker exec -it vistacore-ollama ollama pull nomic-embed-text
 
 ---
 
-### 🧪 87 Tests (xUnit: Controller, Sicherheit & ViKa)
+### 🧪 98 Tests (xUnit: Controller, Sicherheit & ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
@@ -441,7 +441,7 @@ docker exec -it vistacore-ollama ollama pull nomic-embed-text
 
 ---
 
-### 🧪 87 Test (xUnit: Controller, Güvenlik ve ViKa)
+### 🧪 98 Test (xUnit: Controller, Güvenlik ve ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
@@ -673,7 +673,7 @@ docker exec -it vistacore-ollama ollama pull nomic-embed-text
 
 ---
 
-### 🧪 87 Tests (xUnit: Controllers, Security & ViKa)
+### 🧪 98 Tests (xUnit: Controllers, Security & ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj

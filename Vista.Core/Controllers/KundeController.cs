@@ -1,12 +1,14 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using System.Security.Claims;
 using Vista.Core.Data;
 using Vista.Core.DTOs.Common;
 using Vista.Core.DTOs.Kunde;
 using Vista.Core.Extensions;
 using Vista.Core.Models;
+using Vista.Core.Options;
 using Vista.Core.Services;
 
 namespace Vista.Core.Controllers;
@@ -19,12 +21,18 @@ public class KundeController : ControllerBase
     private readonly AppDbContext _db;
     private readonly ILogger<KundeController> _logger;
     private readonly FileStorageService _fileStorage;
+    private readonly CrmOptions _crm;
 
-    public KundeController(AppDbContext db, ILogger<KundeController> logger, FileStorageService fileStorage)
+    public KundeController(
+        AppDbContext db,
+        ILogger<KundeController> logger,
+        FileStorageService fileStorage,
+        IOptions<CrmOptions> crmOptions)
     {
         _db = db;
         _logger = logger;
         _fileStorage = fileStorage;
+        _crm = crmOptions.Value;
     }
 
     // TR: Müşterileri sayfalayarak çekeriz. Belleğin şişmesini önlemek için Skip/Take (20 kayıt) kullanıyoruz.
@@ -115,6 +123,21 @@ public class KundeController : ControllerBase
         };
 
         _db.Kunden.Add(kunde);
+
+        // TR: Her kunde en az 1 şube ile başlar; aksi halde şube/irtibat kişisi zinciri kopuk kalır.
+        // DE: Jeder Kunde startet mit mindestens einer Filiale, damit die Kette vollständig bleibt.
+        if (_crm.AutoDefaultFiliale)
+        {
+            _db.Filialen.Add(new Filiale
+            {
+                MandantId = mandantId.Value,
+                Kunde = kunde,
+                Name = "Hauptsitz",
+                Adresse = dto.Adresse,
+                Telefon = string.IsNullOrWhiteSpace(dto.TelefonHaus) ? dto.TelefonMobil : dto.TelefonHaus
+            });
+        }
+
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Kunde erstellt | Id: {Id}", kunde.Id);

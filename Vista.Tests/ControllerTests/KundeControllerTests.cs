@@ -24,7 +24,7 @@ public class KundeControllerTests
         mockEnv.Setup(e => e.ContentRootPath).Returns(Directory.GetCurrentDirectory());
         var mockStorageLogger = new Mock<ILogger<FileStorageService>>();
         var fileStorage = new Mock<FileStorageService>(MockBehavior.Loose, mockEnv.Object, mockStorageLogger.Object).Object;
-        var controller = new KundeController(db, logger, fileStorage)
+        var controller = new KundeController(db, logger, fileStorage, TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext
             {
@@ -75,7 +75,7 @@ public class KundeControllerTests
         var mockStorageLogger = new Mock<ILogger<FileStorageService>>();
         var fileStorage = new Mock<FileStorageService>(MockBehavior.Loose, mockEnv.Object, mockStorageLogger.Object).Object;
 
-        var controller = new KundeController(db, logger, fileStorage)
+        var controller = new KundeController(db, logger, fileStorage, TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -122,7 +122,7 @@ public class KundeControllerTests
         var mockStorageLogger = new Mock<ILogger<FileStorageService>>();
         var fileStorage = new Mock<FileStorageService>(MockBehavior.Loose, mockEnv.Object, mockStorageLogger.Object).Object;
 
-        var controller = new KundeController(db, logger, fileStorage)
+        var controller = new KundeController(db, logger, fileStorage, TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -168,7 +168,7 @@ public class KundeControllerTests
         var mockStorageLogger = new Mock<ILogger<FileStorageService>>();
         var fileStorage = new Mock<FileStorageService>(MockBehavior.Loose, mockEnv.Object, mockStorageLogger.Object).Object;
 
-        var controller = new KundeController(db, logger, fileStorage)
+        var controller = new KundeController(db, logger, fileStorage, TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -211,7 +211,7 @@ public class KundeControllerTests
         var mockStorageLogger = new Mock<ILogger<FileStorageService>>();
         var fileStorage = new Mock<FileStorageService>(MockBehavior.Loose, mockEnv.Object, mockStorageLogger.Object).Object;
 
-        var controller = new KundeController(db, logger, fileStorage)
+        var controller = new KundeController(db, logger, fileStorage, TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext { HttpContext = httpContext }
         };
@@ -239,7 +239,7 @@ public class KundeControllerTests
         var mockStorageLogger = new Mock<ILogger<FileStorageService>>();
         var fileStorage = new Mock<FileStorageService>(MockBehavior.Loose, mockEnv.Object, mockStorageLogger.Object).Object;
 
-        var controller = new KundeController(db, logger, fileStorage)
+        var controller = new KundeController(db, logger, fileStorage, TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = new ControllerContext
             {

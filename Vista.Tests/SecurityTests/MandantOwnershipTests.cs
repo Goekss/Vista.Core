@@ -275,7 +275,7 @@ public class MandantOwnershipTests
         db.Kunden.Add(fremderKunde);
         await db.SaveChangesAsync();
 
-        var controller = new AnsprechpartnerController(db, TestDbHelper.CreateLogger<AnsprechpartnerController>())
+        var controller = new AnsprechpartnerController(db, TestDbHelper.CreateLogger<AnsprechpartnerController>(), TestDbHelper.CreateCrmOptions())
         {
             ControllerContext = Kontext(_tenantA, UserA)
         };

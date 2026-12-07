@@ -1,10 +1,12 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Vista.Core.Data;
 using Vista.Core.DTOs.Ansprechpartner;
 using Vista.Core.Extensions;
 using Vista.Core.Models;
+using Vista.Core.Options;
 
 namespace Vista.Core.Controllers;
 
@@ -15,11 +17,16 @@ public class AnsprechpartnerController : ControllerBase
 {
     private readonly AppDbContext _db;
     private readonly ILogger<AnsprechpartnerController> _logger;
+    private readonly CrmOptions _crm;
 
-    public AnsprechpartnerController(AppDbContext db, ILogger<AnsprechpartnerController> logger)
+    public AnsprechpartnerController(
+        AppDbContext db,
+        ILogger<AnsprechpartnerController> logger,
+        IOptions<CrmOptions> crmOptions)
     {
         _db = db;
         _logger = logger;
+        _crm = crmOptions.Value;
     }
 
     [HttpGet("kunde/{kundeId}")]
@@ -90,6 +97,19 @@ public class AnsprechpartnerController : ControllerBase
         if (dto.FilialeId.HasValue && !await _db.FilialeGehoertZumMandantenAsync(dto.FilialeId.Value))
             return StatusCode(403, new { Nachricht = "Filiale gehört nicht zum Mandanten." });
 
+        // TR: Son irtibat kişisi başka bir şubeye taşınamaz (şube irtibatsız kalmamalı).
+        // DE: Der letzte Ansprechpartner darf nicht in eine andere Filiale verschoben werden.
+        if (_crm.StrengeStruktur
+            && ap.FilialeId != dto.FilialeId
+            && ap.FilialeId.HasValue
+            && await IstLetzterAnsprechpartnerDerFilialeAsync(ap))
+        {
+            return Conflict(new
+            {
+                Nachricht = "Diese Filiale muss mindestens einen Ansprechpartner behalten. Bitte zuerst einen weiteren Ansprechpartner anlegen."
+            });
+        }
+
         ap.Name = dto.Name;
         ap.Telefon = dto.Telefon;
         ap.Email = dto.Email;
@@ -109,11 +129,30 @@ public class AnsprechpartnerController : ControllerBase
         var ap = await _db.Ansprechpartner.FirstOrDefaultAsync(x => x.Id == id && !x.IstGeloescht);
         if (ap is null) return NotFound(new { Nachricht = "Ansprechpartner nicht gefunden." });
 
+        if (_crm.StrengeStruktur && await IstLetzterAnsprechpartnerDerFilialeAsync(ap))
+        {
+            return Conflict(new
+            {
+                Nachricht = "Diese Filiale muss mindestens einen Ansprechpartner behalten. Bitte zuerst einen weiteren Ansprechpartner anlegen."
+            });
+        }
+
         ap.IstGeloescht = true;
         ap.AktualisiertAm = DateTime.UtcNow;
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Ansprechpartner soft-deleted | Id: {Id}", id);
         return NoContent();
+    }
+
+    private async Task<bool> IstLetzterAnsprechpartnerDerFilialeAsync(Ansprechpartner ap)
+    {
+        if (!ap.FilialeId.HasValue)
+            return false;
+
+        var weitere = await _db.Ansprechpartner
+            .CountAsync(x => x.FilialeId == ap.FilialeId && x.Id != ap.Id && !x.IstGeloescht);
+
+        return weitere == 0;
     }
 }

@@ -2,14 +2,23 @@ using System.Security.Claims;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 using Moq;
 using Vista.Core.Data;
+using Vista.Core.Options;
 
 namespace Vista.Tests.Helpers;
 
 public static class TestDbHelper
 {
     private static int _counter;
+
+    public static IOptions<CrmOptions> CreateCrmOptions(bool autoDefaultFiliale = true, bool strengeStruktur = false)
+        => Options.Create(new CrmOptions
+        {
+            AutoDefaultFiliale = autoDefaultFiliale,
+            StrengeStruktur = strengeStruktur
+        });
 
     public static AppDbContext CreateContext(Guid? mandantId = null, string? dbName = null)
     {

@@ -25,6 +25,8 @@ services:
       - Vika__Model=${VIKA_MODEL:-qwen2.5:3b}
       - Vika__EmbeddingModel=nomic-embed-text
       - Vika__Zeitzone=${VIKA_TIMEZONE:-Europe/Berlin}
+      - Crm__AutoDefaultFiliale=${CRM_AUTO_FILIALE:-true}
+      - Crm__StrengeStruktur=${CRM_STRENGE_STRUKTUR:-false}
       - Vika__QdrantEndpoint=http://qdrant:6333
       - Vika__QdrantApiKey=
       - SEED_ADMIN=true
