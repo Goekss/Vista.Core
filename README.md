@@ -69,7 +69,7 @@ flowchart TD
     subgraph CoreLayer["Geschäftslogik & Services"]
         SERVICES["Kunde, Ticket, Projekt, Auth Services"]
         VIKA["ViKa AI Engine<br/>(Semantic Kernel 1.x)"]
-        PLUGINS["Live SQL Plugins<br/>(KundePlugin, TicketPlugin, ProjektPlugin)"]
+        PLUGINS["Live SQL Plugins<br/>(Kunde, Ticket, Projekt)<br/>Agent-Plugins<br/>(Kanban, Bericht, Mail/SMS, Termin, Erinnerung)"]
     end
 
     subgraph DataLayer["Daten & Mandanten-Isolation"]
@@ -77,7 +77,7 @@ flowchart TD
         MSSQL[("SQL Server 2022")]
         REDIS[("Redis 7 Cache<br/>(2FA & Session)")]
         QDRANT[("Qdrant Vector DB<br/>(RAG Wissensbasis)")]
-        OLLAMA["Ollama LLM<br/>(llama3.2:3b + nomic-embed-text)"]
+        OLLAMA["Ollama LLM<br/>(qwen2.5:7b + nomic-embed-text)"]
     end
 
     FE -->|REST / HTTPS| AUTH
@@ -112,10 +112,11 @@ Vista.Core/
 │   ├── AppDbContext.cs       # EF Core DbContext & Strikter Mandanten-Query-Filter
 │   └── DataSeeder.cs         # Automatische Initialisierung von Admin & Demo-Daten
 ├── Models/                   # Entitäten (Basis- & Mandantenmodelle)
-├── Plugins/                  # Semantic Kernel Plugins (Live SQL Datenbank-Abfragen)
+├── Plugins/                  # Semantic Kernel Plugins (SQL-Abfragen + ViKa-Agent-Aktionen)
 ├── Hubs/                     # SignalR Hubs (ChatHub, VikaChatBotHub, BenachrichtigungHub)
 ├── DTOs/                     # Request- & Response-Objekte
 ├── Validators/               # FluentValidation Validierungsregeln
+├── Options/                  # ViKa-Konfiguration (Modell, RAG, Limits)
 └── Program.cs                # DI-Container, Middleware Pipeline & Konfiguration
 ```
 
@@ -181,6 +182,8 @@ git clone https://github.com/Goekss/Vista.Core.git
 cd Vista.Core
 cp .env.example .env
 docker compose up -d --build
+docker exec -it vistacore-ollama ollama pull qwen2.5:7b
+docker exec -it vistacore-ollama ollama pull nomic-embed-text
 ```
 
 * **Swagger UI:** `http://localhost:8080/swagger`
@@ -200,22 +203,23 @@ docker compose up -d --build
 4. **Deploy:** Push auf `main` oder manuell über „Run workflow" (Actions).
    - Standard: API + MSSQL + Redis → `docker compose -f docker-compose.azure.yml up -d`
    - Mit KI (Ollama + Qdrant) → `docker compose -f docker-compose.azure.yml --profile ai up -d`
+   - Modelle einmalig laden → `docker compose -f docker-compose.azure.yml --profile ai exec ollama ollama pull qwen2.5:7b && docker compose -f docker-compose.azure.yml --profile ai exec ollama ollama pull nomic-embed-text`
 
 *Workflow:* [`.github/workflows/azure-ghactions.yml`](.github/workflows/azure-ghactions.yml) · *Compose:* [`docker-compose.azure.yml`](docker-compose.azure.yml)
 
 ---
 
-### 🧪 6 Sicherheits- & Isolationstests (xUnit)
+### 🧪 61 Tests (xUnit: Controller, Sicherheit & ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
 ```
-* ✅ **Test 1:** Mandanten-Isolation bei Listenabfragen (`GetAll`).
-* ✅ **Test 2:** Zugriff auf fremde Datensatz-IDs liefert `404 Not Found`.
-* ✅ **Test 3:** Fremde Entitäten können weder geändert noch gelöscht werden (`PUT`/`DELETE` ➔ `404`).
-* ✅ **Test 4:** Anonyme Abfragen ohne Claim liefern 0 Datensätze.
-* ✅ **Test 5:** 2FA-Validierung und JWT-Session-Generierung.
-* ✅ **Test 6:** Rollenbasierte Zugriffsbeschränkungen (`NurLesen` Schreibschutz).
+* ✅ **Mandanten-Isolation:** Listenabfragen, fremde IDs (`404`) sowie `PUT`/`DELETE` auf fremde Entitäten sind blockiert.
+* ✅ **Anonyme Abfragen:** ohne `MandantId`-Claim werden 0 Datensätze geliefert.
+* ✅ **Eigentümerschaft:** Fremde Kunden-/Projekt-/Benutzer-Referenzen werden bei Schreibzugriffen mit `403` abgewiesen.
+* ✅ **2FA & JWT:** Code-Validierung und Token-Erzeugung.
+* ✅ **Rollen-Attribute:** Admin/SuperAdmin-Schutz auf sensiblen Controllern (ein NurLesen-Schreibschutz ist noch nicht aktiv).
+* ✅ **ViKa:** Modell-/Ollama-Status, Freigabe-Workflow (einmalige Ausführung), Erinnerungs-Worker und Plugin-Gating.
 
 ---
 
@@ -227,7 +231,7 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 | **Datenbank & ORM** | Microsoft SQL Server 2022 · Entity Framework Core 9 |
 | **Identität & Sicherheit** | ASP.NET Core Identity · JWT · 2FA (Redis OTP) |
 | **Echtzeit** | SignalR (Chat & Benachrichtigungen) |
-| **KI-Assistent (RAG)** | Semantic Kernel 1.x · Kernel Memory · Ollama (`llama3.2:3b`, `nomic-embed-text`) · Qdrant |
+| **KI-Assistent (RAG)** | Semantic Kernel 1.x · Kernel Memory · Ollama (`qwen2.5:7b`, `nomic-embed-text`) · Qdrant |
 | **Validierung & Logging** | FluentValidation · Serilog |
 | **Testing & DevOps** | xUnit · Docker Compose · GitHub Actions CI/CD |
 
@@ -296,7 +300,7 @@ flowchart TD
     subgraph CoreLayer["İş Mantığı & Servisler"]
         SERVICES["Müşteri, Destek, Proje, Kimlik Servisleri"]
         VIKA["ViKa AI Motoru<br/>(Semantic Kernel 1.x)"]
-        PLUGINS["Canlı SQL Eklentileri<br/>(KundePlugin, TicketPlugin, ProjektPlugin)"]
+        PLUGINS["Canlı SQL Eklentileri<br/>(Kunde, Ticket, Projekt)<br/>Ajan Eklentileri<br/>(Kanban, Rapor, Mail/SMS, Toplantı, Hatırlatma)"]
     end
 
     subgraph DataLayer["Veri & Kiracı İzolasyonu"]
@@ -304,7 +308,7 @@ flowchart TD
         MSSQL[("SQL Server 2022")]
         REDIS[("Redis 7 Cache<br/>(2FA & Oturum)")]
         QDRANT[("Qdrant Vektör DB<br/>(RAG Bilgi Bankası)")]
-        OLLAMA["Ollama LLM<br/>(llama3.2:3b + nomic-embed-text)"]
+        OLLAMA["Ollama LLM<br/>(qwen2.5:7b + nomic-embed-text)"]
     end
 
     FE -->|REST / HTTPS| AUTH
@@ -339,10 +343,11 @@ Vista.Core/
 │   ├── AppDbContext.cs       # EF Core DbContext & Global Çok Kiracılı Query Filter
 │   └── DataSeeder.cs         # Varsayılan admin, demo kiracı ve örnek veri tohumlama
 ├── Models/                   # Entity Modelleri (Temel ve Kiracı Modelleri)
-├── Plugins/                  # Semantic Kernel Eklentileri (Canlı SQL sorgu araçları)
+├── Plugins/                  # Semantic Kernel Eklentileri (SQL sorguları + ViKa ajan aksiyonları)
 ├── Hubs/                     # Gerçek zamanlı SignalR Hub'ları (ChatHub, VikaChatBotHub, BenachrichtigungHub)
 ├── DTOs/                     # İstek ve yanıt veri transfer nesneleri (Request/Response DTOs)
 ├── Validators/               # FluentValidation kural sınıfları
+├── Options/                  # ViKa yapılandırması (model, RAG, limitler)
 └── Program.cs                # DI Container, Middleware Pipeline ve Konfigürasyon
 ```
 
@@ -408,6 +413,8 @@ git clone https://github.com/Goekss/Vista.Core.git
 cd Vista.Core
 cp .env.example .env
 docker compose up -d --build
+docker exec -it vistacore-ollama ollama pull qwen2.5:7b
+docker exec -it vistacore-ollama ollama pull nomic-embed-text
 ```
 
 * **Swagger API UI:** `http://localhost:8080/swagger`
@@ -427,22 +434,23 @@ docker compose up -d --build
 4. **Deploy:** `main`'e push et veya Actions'ta "Run workflow" ile tetikle.
    - Varsayılan: API + MSSQL + Redis → `docker compose -f docker-compose.azure.yml up -d`
    - AI dahil (Ollama + Qdrant) → `docker compose -f docker-compose.azure.yml --profile ai up -d`
+   - Modelleri bir kez indir → `docker compose -f docker-compose.azure.yml --profile ai exec ollama ollama pull qwen2.5:7b && docker compose -f docker-compose.azure.yml --profile ai exec ollama ollama pull nomic-embed-text`
 
 *Workflow:* [`.github/workflows/azure-ghactions.yml`](.github/workflows/azure-ghactions.yml) · *Compose:* [`docker-compose.azure.yml`](docker-compose.azure.yml)
 
 ---
 
-### 🧪 6 Adet Güvenlik ve İzolasyon Testi (xUnit)
+### 🧪 61 Test (xUnit: Controller, Güvenlik ve ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
 ```
-* ✅ **Test 1:** Liste sorgusunda kiracı veri izolasyonu (`GetAll`).
-* ✅ **Test 2:** Doğrudan ID ile başka kiracının verisine erişim engeli (`GetById` ➔ `404`).
-* ✅ **Test 3:** Çapraz kiracı güncelleme ve silme engeli (`PUT`/`DELETE` ➔ `404`).
-* ✅ **Test 4:** Token taşımayan anonim/filtresiz isteklerde 0 kayıt dönmesi.
-* ✅ **Test 5:** 2FA doğrulama ve JWT oturum üretim akışı.
-* ✅ **Test 6:** `NurLesen` (Salt Okunur) rolünün veri değiştirme kısıtlaması.
+* ✅ **Kiracı izolasyonu:** Liste sorguları, yabancı ID'ler (`404`) ve yabancı kayıtlarda `PUT`/`DELETE` engeli.
+* ✅ **Anonim sorgular:** `MandantId` claim'i yoksa 0 kayıt döner.
+* ✅ **Sahiplik:** Yabancı müşteri/proje/kullanıcı referansları yazma işlemlerinde `403` ile reddedilir.
+* ✅ **2FA & JWT:** Kod doğrulama ve token üretimi.
+* ✅ **Rol nitelikleri:** Hassas controller'larda Admin/SuperAdmin koruması (NurLesen yazma kısıtı henüz aktif değil).
+* ✅ **ViKa:** Model/Ollama durumu, onay akışı (tek seferlik çalıştırma), hatırlatma worker'ı ve plugin gating.
 
 ---
 
@@ -454,7 +462,7 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 | **Veritabanı & ORM** | Microsoft SQL Server 2022 · Entity Framework Core 9 |
 | **Kimlik & Güvenlik** | ASP.NET Core Identity · JWT · 2FA (Redis OTP) |
 | **Gerçek Zamanlı** | SignalR (Chat & Bildirimler) |
-| **Yapay Zeka (AI/RAG)** | Semantic Kernel 1.x · Kernel Memory · Ollama (`llama3.2:3b`, `nomic-embed-text`) · Qdrant |
+| **Yapay Zeka (AI/RAG)** | Semantic Kernel 1.x · Kernel Memory · Ollama (`qwen2.5:7b`, `nomic-embed-text`) · Qdrant |
 | **Doğrulama & Günlük** | FluentValidation · Serilog |
 | **Test & DevOps** | xUnit · Docker Compose · GitHub Actions CI/CD |
 
@@ -523,7 +531,7 @@ flowchart TD
     subgraph CoreLayer["Business Logic & Services"]
         SERVICES["Customer, Ticket, Project, Auth Services"]
         VIKA["ViKa AI Engine<br/>(Semantic Kernel 1.x)"]
-        PLUGINS["Live SQL Plugins<br/>(KundePlugin, TicketPlugin, ProjektPlugin)"]
+        PLUGINS["Live SQL Plugins<br/>(Kunde, Ticket, Projekt)<br/>Agent Plugins<br/>(Kanban, Report, Mail/SMS, Meeting, Reminder)"]
     end
 
     subgraph DataLayer["Data & Tenant Isolation"]
@@ -531,7 +539,7 @@ flowchart TD
         MSSQL[("SQL Server 2022")]
         REDIS[("Redis 7 Cache<br/>(2FA & Session)")]
         QDRANT[("Qdrant Vector DB<br/>(RAG Knowledge Base)")]
-        OLLAMA["Ollama LLM<br/>(llama3.2:3b + nomic-embed-text)"]
+        OLLAMA["Ollama LLM<br/>(qwen2.5:7b + nomic-embed-text)"]
     end
 
     FE -->|REST / HTTPS| AUTH
@@ -566,10 +574,11 @@ Vista.Core/
 │   ├── AppDbContext.cs       # EF Core DbContext & Global Multi-Tenant Query Filter
 │   └── DataSeeder.cs         # Automated seed of Admin, Demo Tenant & Sample Data
 ├── Models/                   # Domain Entities (Base & Tenant Entities)
-├── Plugins/                  # Semantic Kernel Plugins (Live SQL Database Tooling)
+├── Plugins/                  # Semantic Kernel Plugins (SQL queries + ViKa agent actions)
 ├── Hubs/                     # SignalR Real-Time Hubs (ChatHub, VikaChatBotHub, NotificationHub)
 ├── DTOs/                     # Request & Response Data Transfer Objects
 ├── Validators/               # FluentValidation Rules
+├── Options/                  # ViKa configuration (model, RAG, limits)
 └── Program.cs                # DI Container, Middleware Pipeline & Configuration
 ```
 
@@ -635,6 +644,8 @@ git clone https://github.com/Goekss/Vista.Core.git
 cd Vista.Core
 cp .env.example .env
 docker compose up -d --build
+docker exec -it vistacore-ollama ollama pull qwen2.5:7b
+docker exec -it vistacore-ollama ollama pull nomic-embed-text
 ```
 
 * **Swagger UI:** `http://localhost:8080/swagger`
@@ -654,22 +665,23 @@ docker compose up -d --build
 4. **Deploy:** Push to `main` or trigger manually via "Run workflow" (Actions).
    - Default: API + MSSQL + Redis → `docker compose -f docker-compose.azure.yml up -d`
    - Include AI (Ollama + Qdrant) → `docker compose -f docker-compose.azure.yml --profile ai up -d`
+   - Pull the models once → `docker compose -f docker-compose.azure.yml --profile ai exec ollama ollama pull qwen2.5:7b && docker compose -f docker-compose.azure.yml --profile ai exec ollama ollama pull nomic-embed-text`
 
 *Workflow:* [`.github/workflows/azure-ghactions.yml`](.github/workflows/azure-ghactions.yml) · *Compose:* [`docker-compose.azure.yml`](docker-compose.azure.yml)
 
 ---
 
-### 🧪 6 Security & Isolation Tests (xUnit)
+### 🧪 61 Tests (xUnit: Controllers, Security & ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
 ```
-* ✅ **Test 1:** List query tenant data isolation (`GetAll`).
-* ✅ **Test 2:** Direct ID query for another tenant's entity returns `404 Not Found`.
-* ✅ **Test 3:** Cross-tenant updates and deletions are strictly blocked (`PUT`/`DELETE` ➔ `404`).
-* ✅ **Test 4:** Anonymous/claimless queries return zero records.
-* ✅ **Test 5:** 2FA validation and JWT session generation flow.
-* ✅ **Test 6:** Role-based access control enforcement (`NurLesen` read-only restriction).
+* ✅ **Tenant isolation:** list queries, foreign IDs (`404`) and `PUT`/`DELETE` on foreign entities are blocked.
+* ✅ **Anonymous queries:** without a `MandantId` claim, 0 records are returned.
+* ✅ **Ownership:** foreign customer/project/user references are rejected with `403` on writes.
+* ✅ **2FA & JWT:** code validation and token generation.
+* ✅ **Role attributes:** Admin/SuperAdmin protection on sensitive controllers (a NurLesen write lock is not active yet).
+* ✅ **ViKa:** model/Ollama status, approval workflow (single execution), reminder worker and plugin gating.
 
 ---
 
@@ -681,7 +693,7 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 | **Database & ORM** | Microsoft SQL Server 2022 · Entity Framework Core 9 |
 | **Identity & Security** | ASP.NET Core Identity · JWT · 2FA (Redis OTP) |
 | **Real-Time** | SignalR (Chat & Notifications) |
-| **AI Assistant (RAG)** | Semantic Kernel 1.x · Kernel Memory · Ollama (`llama3.2:3b`, `nomic-embed-text`) · Qdrant |
+| **AI Assistant (RAG)** | Semantic Kernel 1.x · Kernel Memory · Ollama (`qwen2.5:7b`, `nomic-embed-text`) · Qdrant |
 | **Validation & Logging** | FluentValidation · Serilog |
 | **Testing & DevOps** | xUnit · Docker Compose · GitHub Actions CI/CD |
 
