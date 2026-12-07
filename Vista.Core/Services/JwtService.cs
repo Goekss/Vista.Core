@@ -25,20 +25,7 @@ public class JwtService
     {
         var ablauf = DateTime.UtcNow.AddMinutes(15);
 
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, benutzer.Id),
-            new(ClaimTypes.Email, benutzer.Email ?? string.Empty),
-            new("Vorname", benutzer.Vorname),
-            new("Nachname", benutzer.Nachname),
-            new("MandantId", benutzer.MandantId),
-            new("Rolle", benutzer.Rolle)
-        };
-
-        foreach (var rolle in rollen)
-        {
-            claims.Add(new Claim(ClaimTypes.Role, rolle));
-        }
+        var claims = ErstelleClaims(benutzer, rollen);
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -104,15 +91,18 @@ public class JwtService
         var benutzer = existing.Benutzer;
         var ablauf = DateTime.UtcNow.AddMinutes(15);
 
-        var claims = new List<Claim>
-        {
-            new(ClaimTypes.NameIdentifier, benutzer.Id),
-            new(ClaimTypes.Email, benutzer.Email ?? string.Empty),
-            new("Vorname", benutzer.Vorname),
-            new("Nachname", benutzer.Nachname),
-            new("MandantId", benutzer.MandantId),
-            new("Rolle", benutzer.Rolle)
-        };
+        // TR: Roller her seferinde DB'den okunur; aksi halde yenilenen token rol taleplerini
+        //     kaybediyor ve rol korumalı endpoint'ler (ör. /api/benutzer) 403 dönüyordu.
+        // DE: Rollen werden immer aus der DB geladen; sonst verliert der erneuerte Token die
+        //     Rollen-Claims und rollengeschützte Endpunkte antworten mit 403.
+        var rollen = await (
+                from ur in _context.UserRoles
+                join r in _context.Roles on ur.RoleId equals r.Id
+                where ur.UserId == benutzer.Id
+                select r.Name)
+            .ToListAsync();
+
+        var claims = ErstelleClaims(benutzer, rollen!);
 
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_configuration["Jwt:Key"]!));
         var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
@@ -148,5 +138,28 @@ public class JwtService
     {
         var bytes = RandomNumberGenerator.GetBytes(64);
         return Convert.ToBase64String(bytes);
+    }
+
+    /// <summary>
+    /// TR: Access token talepleri tek yerden üretilir (login, verify ve refresh aynı kuralı kullanır).
+    /// DE: Claims für den Access-Token an einer Stelle (Login, Verify und Refresh nutzen dieselbe Regel).
+    /// </summary>
+    private static List<Claim> ErstelleClaims(Benutzer benutzer, IEnumerable<string> rollen)
+    {
+        var claims = new List<Claim>
+        {
+            new(ClaimTypes.NameIdentifier, benutzer.Id),
+            new(ClaimTypes.Email, benutzer.Email ?? string.Empty),
+            new("Vorname", benutzer.Vorname),
+            new("Nachname", benutzer.Nachname),
+            new("MandantId", benutzer.MandantId),
+            new("Rolle", benutzer.Rolle)
+        };
+
+        claims.AddRange(rollen
+            .Where(rolle => !string.IsNullOrWhiteSpace(rolle))
+            .Select(rolle => new Claim(ClaimTypes.Role, rolle)));
+
+        return claims;
     }
 }
