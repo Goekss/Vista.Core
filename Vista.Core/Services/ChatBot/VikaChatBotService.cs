@@ -20,6 +20,7 @@ public class VikaChatBotService
     private readonly KundePlugin _kundePlugin;
     private readonly TicketPlugin _ticketPlugin;
     private readonly ProjektPlugin _projektPlugin;
+    private readonly VikaPluginSammlung _pluginSammlung;
     private readonly ILogger<VikaChatBotService> _logger;
     private readonly IConfiguration _configuration;
 
@@ -43,6 +44,7 @@ public class VikaChatBotService
         KundePlugin kundePlugin,
         TicketPlugin ticketPlugin,
         ProjektPlugin projektPlugin,
+        VikaPluginSammlung pluginSammlung,
         IConfiguration configuration,
         ILogger<VikaChatBotService> logger)
     {
@@ -55,6 +57,7 @@ public class VikaChatBotService
         _kundePlugin = kundePlugin;
         _ticketPlugin = ticketPlugin;
         _projektPlugin = projektPlugin;
+        _pluginSammlung = pluginSammlung;
         _configuration = configuration;
         _logger = logger;
     }
@@ -82,10 +85,12 @@ public class VikaChatBotService
             : new RagContext(false, null, "LLM", 0d);
 
 
-        var allowTools = route == AnfrageRoute.Data;
+        // TR: Ajan yetenekleri (okuma + onaylı yazma) her iki rotada da açık.
+        // DE: Agent-Fähigkeiten (Lesen + freigabepflichtiges Schreiben) sind in beiden Routen aktiv.
+        const bool allowTools = true;
         var history = ErstelleHistory(nachricht, rag.KontextText, sprachPolicy.SystemHint, allowTools);
-        var kernel = route == AnfrageRoute.Data ? KernelMitPlugins() : _kernel;
-        var settings = ErstelleAusfuehrungseinstellungen(route == AnfrageRoute.Data);
+        var kernel = KernelMitPlugins();
+        var settings = ErstelleAusfuehrungseinstellungen(allowTools);
 
         var result = await _chat.GetChatMessageContentAsync(history, settings, kernel);
         var antwort = FinalSanitize(result.Content ?? "Keine Antwort erhalten.");
@@ -123,10 +128,12 @@ public class VikaChatBotService
             : new RagContext(false, null, "LLM", 0d);
 
 
-        var allowTools = route == AnfrageRoute.Data;
+        // TR: Ajan yetenekleri (okuma + onaylı yazma) her iki rotada da açık.
+        // DE: Agent-Fähigkeiten (Lesen + freigabepflichtiges Schreiben) sind in beiden Routen aktiv.
+        const bool allowTools = true;
         var history = ErstelleHistory(nachricht, rag.KontextText, sprachPolicy.SystemHint, allowTools);
-        var kernel = route == AnfrageRoute.Data ? KernelMitPlugins() : _kernel;
-        var settings = ErstelleAusfuehrungseinstellungen(route == AnfrageRoute.Data);
+        var kernel = KernelMitPlugins();
+        var settings = ErstelleAusfuehrungseinstellungen(allowTools);
 
         var complete = new StringBuilder();
         await foreach (var part in _chat.GetStreamingChatMessageContentsAsync(history, settings, kernel))
@@ -156,6 +163,7 @@ public class VikaChatBotService
         clone.Plugins.AddFromObject(_kundePlugin, "KundePlugin");
         clone.Plugins.AddFromObject(_ticketPlugin, "TicketPlugin");
         clone.Plugins.AddFromObject(_projektPlugin, "ProjektPlugin");
+        _pluginSammlung.AlleAnKernel(clone);
         return clone;
     }
 

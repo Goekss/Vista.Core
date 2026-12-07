@@ -237,6 +237,23 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 
 ---
 
+### 🤖 ViKa Agent (Kanban · Bericht · Mail/SMS · Erinnerung · Termin)
+
+ViKa kann Aktionen **vorschlagen**, führt sie aber erst nach Freigabe aus (Human-in-the-Loop):
+
+| Schritt | Endpoint |
+| :--- | :--- |
+| Vorschläge anzeigen | `GET /api/VikaAdmin/aktionen?status=Offen` |
+| Freigeben (führt aus) | `POST /api/VikaAdmin/aktionen/{id}/bestaetigen` |
+| Ablehnen | `POST /api/VikaAdmin/aktionen/{id}/ablehnen` |
+| Modell-/Ollama-Status | `GET /api/VikaAdmin/status` |
+
+* **Modellwechsel ohne Code:** `Vika__Model` (Standard `qwen2.5:7b`) + `ollama pull <modell>`.
+* **Erinnerungen:** Hintergrunddienst prüft fällige Einträge (`Vika:ErinnerungIntervallSekunden`, Standard 60 s) und sendet E-Mails.
+* **SMS:** Standard ist Log-Modus (`LogSmsService`), echter Anbieter über `ISmsService` austauschbar.
+
+---
+
 ### 📌 Projekt-Status
 
 Dies ist ein persönliches Projekt zu Demonstrationszwecken. Der Quellcode kann von jedem frei eingesehen, geklont oder heruntergeladen werden.
@@ -447,6 +464,23 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 
 ---
 
+### 🤖 ViKa Ajanı (Kanban · Rapor · Mail/SMS · Hatırlatma · Toplantı)
+
+ViKa aksiyonları **önerir**, ancak yalnızca onaydan sonra çalıştırır (insan kontrolü):
+
+| Adım | Endpoint |
+| :--- | :--- |
+| Önerileri listele | `GET /api/VikaAdmin/aktionen?status=Offen` |
+| Onayla (çalıştırır) | `POST /api/VikaAdmin/aktionen/{id}/bestaetigen` |
+| Reddet | `POST /api/VikaAdmin/aktionen/{id}/ablehnen` |
+| Model/Ollama durumu | `GET /api/VikaAdmin/status` |
+
+* **Kodsuz model değişimi:** `Vika__Model` (varsayılan `qwen2.5:7b`) + `ollama pull <model>`.
+* **Hatırlatmalar:** Arka plan servisi zamanı gelenleri kontrol eder (`Vika:ErinnerungIntervallSekunden`, varsayılan 60 sn) ve e-posta gönderir.
+* **SMS:** Varsayılan log modu (`LogSmsService`); gerçek sağlayıcı `ISmsService` ile değiştirilebilir.
+
+---
+
 ### 📌 Proje Durumu
 
 Bu çalışma kişisel bir vitrin ve geliştirme projesidir; lisans kısıtlaması bulunmamaktadır, dileyen herkes projeyi inceleyebilir veya indirebilir.
@@ -654,6 +688,23 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 > [!NOTE]
 > **💳 Payment & Transaction Management (Microservice Roadmap):**  
 > Bank/IBAN operations, checkout triggers, payment approvals, and transaction tracking are decoupled from the core API. These capabilities are planned as a dedicated, independent **Payment & Billing Microservice** to ensure high scalability and PCI-DSS compliance.
+
+---
+
+### 🤖 ViKa Agent (Kanban · Report · Mail/SMS · Reminder · Meeting)
+
+ViKa now **proposes** actions and only executes them after approval (human-in-the-loop):
+
+| Step | Endpoint |
+| :--- | :--- |
+| List proposals | `GET /api/VikaAdmin/aktionen?status=Offen` |
+| Approve (executes) | `POST /api/VikaAdmin/aktionen/{id}/bestaetigen` |
+| Reject | `POST /api/VikaAdmin/aktionen/{id}/ablehnen` |
+| Model / Ollama status | `GET /api/VikaAdmin/status` |
+
+* **Model swap without code:** `Vika__Model` (default `qwen2.5:7b`) + `ollama pull <model>`.
+* **Reminders:** A background service processes due reminders (`Vika:ErinnerungIntervallSekunden`, default 60 s) and sends e-mails.
+* **SMS:** Default is log mode (`LogSmsService`); a real provider plugs in via `ISmsService`.
 
 ---
 

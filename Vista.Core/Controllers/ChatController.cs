@@ -49,12 +49,18 @@ public class ChatController : ControllerBase
                 .OrderBy(r => r.Name)
                 .ToListAsync();
 
+            var mandantKey = mandantId.ToString();
+            // TR: Eski kayıtlardan gelebilecek yabancı kiracı kullanıcılarını dışarıda bırak.
+            // DE: Fremde Mandantenbenutzer aus Altbeständen herausfiltern.
+            bool ImMandanten(Vista.Core.Models.Benutzer? benutzer) =>
+                benutzer is not null && benutzer.MandantId == mandantKey;
+
             var result = raeume.Select(r =>
             {
                 var teilnehmer = new List<object>();
                 if (r.Projekt != null)
                 {
-                    teilnehmer.AddRange(r.Projekt.Benutzer.Select(b => (object)new
+                    teilnehmer.AddRange(r.Projekt.Benutzer.Where(ImMandanten).Select(b => (object)new
                     {
                         id = b.Id,
                         vorname = b.Vorname,
@@ -62,7 +68,7 @@ public class ChatController : ControllerBase
                         bild = b.Bild
                     }));
                 }
-                else if (r.Ticket?.ZugewiesenAn != null)
+                else if (r.Ticket?.ZugewiesenAn != null && ImMandanten(r.Ticket.ZugewiesenAn))
                 {
                     teilnehmer.Add(new
                     {
@@ -74,9 +80,9 @@ public class ChatController : ControllerBase
                 }
                 else if (r.IstDirektChat)
                 {
-                    if (r.Benutzer1 != null)
+                    if (r.Benutzer1 != null && ImMandanten(r.Benutzer1))
                         teilnehmer.Add(new { id = r.Benutzer1.Id, vorname = r.Benutzer1.Vorname, nachname = r.Benutzer1.Nachname, bild = r.Benutzer1.Bild });
-                    if (r.Benutzer2 != null)
+                    if (r.Benutzer2 != null && ImMandanten(r.Benutzer2))
                         teilnehmer.Add(new { id = r.Benutzer2.Id, vorname = r.Benutzer2.Vorname, nachname = r.Benutzer2.Nachname, bild = r.Benutzer2.Bild });
                 }
 
@@ -180,11 +186,11 @@ public class ChatController : ControllerBase
                 return Ok(new { id = existingRaum.Id });
             }
 
-            // Neuen Raum erstellen
-            var zielBenutzer = await _db.Users.FindAsync(zielBenutzerId);
+            // Neuen Raum erstellen — nur Benutzer des eigenen Mandanten
+            var zielBenutzer = await _db.MandantBenutzer.FirstOrDefaultAsync(u => u.Id == zielBenutzerId);
             if (zielBenutzer == null) return NotFound("Ziel-Benutzer nicht gefunden");
 
-            var aktuellerBenutzer = await _db.Users.FindAsync(userId);
+            var aktuellerBenutzer = await _db.MandantBenutzer.FirstOrDefaultAsync(u => u.Id == userId);
 
             var neuerRaum = new Vista.Core.Models.ChatRaum
             {
@@ -241,7 +247,7 @@ public class ChatController : ControllerBase
             _db.ChatNachrichten.Add(nachricht);
             await _db.SaveChangesAsync();
 
-            var user = await _db.Users.FindAsync(userId);
+            var user = await _db.MandantBenutzer.FirstOrDefaultAsync(u => u.Id == userId);
             var payload = new
             {
                 id = nachricht.Id,

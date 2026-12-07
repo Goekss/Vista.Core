@@ -18,7 +18,7 @@ services:
       - SmtpSettings__User=${SMTP_EMAIL}
       - SmtpSettings__Pass=${SMTP_PASSWORD}
       - Vika__OllamaEndpoint=http://ollama:11434
-      - Vika__Model=llama3.2:3b
+      - Vika__Model=qwen2.5:7b
       - Vika__EmbeddingModel=nomic-embed-text
       - Vika__QdrantEndpoint=http://qdrant:6333
       - Vika__QdrantApiKey=

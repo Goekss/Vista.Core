@@ -17,7 +17,7 @@ namespace Vista.Core.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "9.0.22")
+                .HasAnnotation("ProductVersion", "9.0.23")
                 .HasAnnotation("Relational:MaxIdentifierLength", 128);
 
             SqlServerModelBuilderExtensions.UseIdentityColumns(modelBuilder);
@@ -525,6 +525,65 @@ namespace Vista.Core.Migrations
                     b.ToTable("ChatRaeume");
                 });
 
+            modelBuilder.Entity("Vista.Core.Models.Erinnerung", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AktualisiertAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("BenutzerId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Beschreibung")
+                        .IsRequired()
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<string>("EmpfaengerEmail")
+                        .HasMaxLength(256)
+                        .HasColumnType("nvarchar(256)");
+
+                    b.Property<DateTime?>("ErledigtAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime>("FaelligAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Fehler")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IstErledigt")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("IstGeloescht")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MandantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Titel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MandantId", "IstGeloescht")
+                        .HasDatabaseName("IX_Erinnerung_Mandant_Geloescht");
+
+                    b.HasIndex("MandantId", "IstErledigt", "FaelligAm");
+
+                    b.ToTable("Erinnerungen");
+                });
+
             modelBuilder.Entity("Vista.Core.Models.Filiale", b =>
                 {
                     b.Property<Guid>("Id")
@@ -566,6 +625,64 @@ namespace Vista.Core.Migrations
                         .HasDatabaseName("IX_Filiale_Mandant_Geloescht");
 
                     b.ToTable("Filialen");
+                });
+
+            modelBuilder.Entity("Vista.Core.Models.KanbanAufgabe", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AktualisiertAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Beschreibung")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("FaelligAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IstGeloescht")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MandantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<int>("Position")
+                        .HasColumnType("int");
+
+                    b.Property<Guid>("ProjektId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("Spalte")
+                        .IsRequired()
+                        .HasMaxLength(50)
+                        .HasColumnType("nvarchar(50)");
+
+                    b.Property<string>("Titel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<string>("ZugewiesenAnId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ZugewiesenAnId");
+
+                    b.HasIndex("MandantId", "IstGeloescht")
+                        .HasDatabaseName("IX_KanbanAufgabe_Mandant_Geloescht");
+
+                    b.HasIndex("ProjektId", "Spalte", "Position");
+
+                    b.ToTable("KanbanAufgaben");
                 });
 
             modelBuilder.Entity("Vista.Core.Models.Kunde", b =>
@@ -819,6 +936,62 @@ namespace Vista.Core.Migrations
                     b.ToTable("RefreshTokens");
                 });
 
+            modelBuilder.Entity("Vista.Core.Models.Termin", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AktualisiertAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Beschreibung")
+                        .IsRequired()
+                        .HasMaxLength(4000)
+                        .HasColumnType("nvarchar(4000)");
+
+                    b.Property<int>("DauerMinuten")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IstGeloescht")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MandantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("OrganisatorId")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Ort")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<DateTime>("StartAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Teilnehmer")
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<string>("Titel")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MandantId", "IstGeloescht")
+                        .HasDatabaseName("IX_Termin_Mandant_Geloescht");
+
+                    b.HasIndex("MandantId", "StartAm");
+
+                    b.ToTable("Termine");
+                });
+
             modelBuilder.Entity("Vista.Core.Models.Ticket", b =>
                 {
                     b.Property<Guid>("Id")
@@ -928,6 +1101,76 @@ namespace Vista.Core.Migrations
                         .HasDatabaseName("IX_TicketNachricht_Mandant_Geloescht");
 
                     b.ToTable("TicketNachrichten");
+                });
+
+            modelBuilder.Entity("Vista.Core.Models.VikaAktion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<DateTime?>("AktualisiertAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<DateTime?>("AusgefuehrtAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Beschreibung")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime?>("EntschiedenAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("EntschiedenVon")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.Property<string>("Ergebnis")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<DateTime>("ErstelltAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Fehler")
+                        .HasMaxLength(2000)
+                        .HasColumnType("nvarchar(2000)");
+
+                    b.Property<bool>("IstGeloescht")
+                        .HasColumnType("bit");
+
+                    b.Property<Guid>("MandantId")
+                        .HasColumnType("uniqueidentifier");
+
+                    b.Property<string>("ParameterJson")
+                        .IsRequired()
+                        .HasColumnType("nvarchar(max)");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Typ")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<DateTime>("VorgeschlagenAm")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("VorgeschlagenVon")
+                        .HasMaxLength(450)
+                        .HasColumnType("nvarchar(450)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("MandantId", "IstGeloescht")
+                        .HasDatabaseName("IX_VikaAktion_Mandant_Geloescht");
+
+                    b.HasIndex("MandantId", "Status", "VorgeschlagenAm");
+
+                    b.ToTable("VikaAktionen");
                 });
 
             modelBuilder.Entity("Vista.Core.Models.Zahlung", b =>
@@ -1136,6 +1379,24 @@ namespace Vista.Core.Migrations
                         .IsRequired();
 
                     b.Navigation("Kunde");
+                });
+
+            modelBuilder.Entity("Vista.Core.Models.KanbanAufgabe", b =>
+                {
+                    b.HasOne("Vista.Core.Models.Projekt", "Projekt")
+                        .WithMany()
+                        .HasForeignKey("ProjektId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("Vista.Core.Models.Benutzer", "ZugewiesenAn")
+                        .WithMany()
+                        .HasForeignKey("ZugewiesenAnId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("Projekt");
+
+                    b.Navigation("ZugewiesenAn");
                 });
 
             modelBuilder.Entity("Vista.Core.Models.Projekt", b =>

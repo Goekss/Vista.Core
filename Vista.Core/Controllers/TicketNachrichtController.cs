@@ -49,6 +49,9 @@ public class TicketNachrichtController : ControllerBase
         var benutzerId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
         if (benutzerId is null) return Unauthorized();
 
+        if (!await _db.TicketGehoertZumMandantenAsync(dto.TicketId))
+            return StatusCode(403, new { Nachricht = "Ticket gehört nicht zum Mandanten." });
+
         var nachricht = new TicketNachricht
         {
             MandantId = mandantId.Value,

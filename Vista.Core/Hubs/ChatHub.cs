@@ -110,7 +110,7 @@ public class ChatHub : Hub
         _db.ChatNachrichten.Add(nachricht);
         await _db.SaveChangesAsync();
 
-        var user = await _db.Users.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
+        var user = await _db.MandantBenutzer.AsNoTracking().FirstOrDefaultAsync(u => u.Id == userId);
 
         var payload = new
         {

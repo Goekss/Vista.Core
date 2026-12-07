@@ -56,6 +56,11 @@ public class AnsprechpartnerController : ControllerBase
         var mandantId = GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
+        if (!await _db.KundeGehoertZumMandantenAsync(dto.KundeId))
+            return StatusCode(403, new { Nachricht = "Kunde gehört nicht zum Mandanten." });
+        if (dto.FilialeId.HasValue && !await _db.FilialeGehoertZumMandantenAsync(dto.FilialeId.Value))
+            return StatusCode(403, new { Nachricht = "Filiale gehört nicht zum Mandanten." });
+
         var ap = new Ansprechpartner
         {
             MandantId = mandantId.Value,
@@ -79,6 +84,9 @@ public class AnsprechpartnerController : ControllerBase
     {
         var ap = await _db.Ansprechpartner.FirstOrDefaultAsync(x => x.Id == id && !x.IstGeloescht);
         if (ap is null) return NotFound(new { Nachricht = "Ansprechpartner nicht gefunden." });
+
+        if (dto.FilialeId.HasValue && !await _db.FilialeGehoertZumMandantenAsync(dto.FilialeId.Value))
+            return StatusCode(403, new { Nachricht = "Filiale gehört nicht zum Mandanten." });
 
         ap.Name = dto.Name;
         ap.Telefon = dto.Telefon;

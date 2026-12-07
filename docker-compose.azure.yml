@@ -26,7 +26,7 @@ services:
       - SmtpSettings__Pass=${SMTP_PASS}
       - Redis__Configuration=redis:6379
       - Vika__OllamaEndpoint=http://ollama:11434
-      - Vika__Model=${VIKA_MODEL:-llama3.2:3b}
+      - Vika__Model=${VIKA_MODEL:-qwen2.5:7b}
       - Vika__EmbeddingModel=${VIKA_EMBEDDING_MODEL:-nomic-embed-text}
       - Vika__QdrantEndpoint=http://qdrant:6333
       - Vika__QdrantApiKey=

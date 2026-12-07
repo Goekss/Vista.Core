@@ -13,8 +13,10 @@ using Microsoft.KernelMemory.AI.Ollama;
 using Vista.Core.Data;
 using Vista.Core.Middleware;
 using Vista.Core.Models;
+using Vista.Core.Options;
 using Vista.Core.Services;
 using Vista.Core.Services.ChatBot;
+using Vista.Core.Services.ChatBot.Aktionen;
 using Vista.Core.Plugins;
 using Vista.Core.Validators.Auth;
 using Serilog;
@@ -114,12 +116,19 @@ builder.Services.AddStackExchangeRedisCache(opt =>
 });
 builder.Services.AddScoped<ZweiFaktorService>();
 builder.Services.AddScoped<EmailService>();
+builder.Services.AddScoped<IEmailService>(sp => sp.GetRequiredService<EmailService>());
+builder.Services.AddScoped<ISmsService, LogSmsService>();
 builder.Services.AddScoped<FileStorageService>();
 
 // VIKA ChatBot — Semantic Kernel + Ollama (tam kapalı sistem, dış API yok)
-var ollamaEndpoint = builder.Configuration["Vika:OllamaEndpoint"] ?? "http://localhost:11434";
-var chatModel = builder.Configuration["Vika:Model"] ?? "llama3.2:3b";
-var embeddingModel = builder.Configuration["Vika:EmbeddingModel"] ?? "nomic-embed-text";
+builder.Services.Configure<VikaOptions>(builder.Configuration.GetSection(VikaOptions.SectionName));
+var vikaConfig = builder.Configuration.GetSection(VikaOptions.SectionName).Get<VikaOptions>() ?? new VikaOptions();
+foreach (var fehler in vikaConfig.Validierungsfehler())
+    Log.Warning("VIKA Konfiguration: {Fehler}", fehler);
+
+var ollamaEndpoint = vikaConfig.OllamaEndpoint;
+var chatModel = vikaConfig.Model;
+var embeddingModel = vikaConfig.EmbeddingModel;
 
 var kernelBuilder = Kernel.CreateBuilder();
 #pragma warning disable SKEXP0070
@@ -186,6 +195,29 @@ builder.Services.AddSingleton<ChatInputFilter>();
 builder.Services.AddSingleton<ChatOutputFilter>();
 builder.Services.AddScoped<ChatRateLimiter>();
 builder.Services.AddScoped<VikaChatBotService>();
+builder.Services.AddHttpClient<VikaStatusService>(client => client.Timeout = TimeSpan.FromSeconds(5));
+builder.Services.AddScoped<VikaAktionsRegistry>();
+builder.Services.AddScoped<VikaAktionsService>();
+builder.Services.AddScoped<VikaKontext>();
+builder.Services.AddScoped<ErinnerungVerarbeiter>();
+builder.Services.AddHostedService<ErinnerungWorker>();
+
+// TR: Onaylandığında çalışan yazma işleyicileri (kanban, rapor, mail, SMS, hatırlatma, toplantı).
+// DE: Handler für freigegebene Schreibaktionen (Kanban, Bericht, Mail, SMS, Erinnerung, Termin).
+builder.Services.AddScoped<IVikaAktionsHandler, KanbanBoardErstellenHandler>();
+builder.Services.AddScoped<IVikaAktionsHandler, KanbanAufgabeErstellenHandler>();
+builder.Services.AddScoped<IVikaAktionsHandler, BerichtErstellenHandler>();
+builder.Services.AddScoped<IVikaAktionsHandler, MailSendenHandler>();
+builder.Services.AddScoped<IVikaAktionsHandler, SmsSendenHandler>();
+builder.Services.AddScoped<IVikaAktionsHandler, ErinnerungErstellenHandler>();
+builder.Services.AddScoped<IVikaAktionsHandler, TerminErstellenHandler>();
+
+builder.Services.AddScoped<KanbanPlugin>();
+builder.Services.AddScoped<BerichtPlugin>();
+builder.Services.AddScoped<BenachrichtigungPlugin>();
+builder.Services.AddScoped<ErinnerungPlugin>();
+builder.Services.AddScoped<TerminPlugin>();
+builder.Services.AddScoped<VikaPluginSammlung>();
 builder.Services.AddScoped<KundePlugin>();
 builder.Services.AddScoped<TicketPlugin>();
 builder.Services.AddScoped<ProjektPlugin>();

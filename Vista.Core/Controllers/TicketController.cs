@@ -102,8 +102,10 @@ public class TicketController : ControllerBase
             t.KundeId,
             t.ProjektId,
             t.ErstelltAm,
-            ZugewiesenAn = t.ZugewiesenAn is null ? null : new { t.ZugewiesenAn.Id, t.ZugewiesenAn.Vorname, t.ZugewiesenAn.Nachname },
-            Kunde = new { t.Kunde!.Unternehmen, t.Kunde.Email },
+            ZugewiesenAn = t.ZugewiesenAn is null || t.ZugewiesenAn.MandantId != t.MandantId.ToString()
+                ? null
+                : new { t.ZugewiesenAn.Id, t.ZugewiesenAn.Vorname, t.ZugewiesenAn.Nachname },
+            Kunde = t.Kunde is null ? null : new { t.Kunde.Unternehmen, t.Kunde.Email },
             Nachrichten = t.Nachrichten.Select(n => new
             {
                 n.Id,
@@ -121,6 +123,13 @@ public class TicketController : ControllerBase
         var mandantId = GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
         if (dto.KundeId == Guid.Empty) return BadRequest(new { Nachricht = "KundeId fehlt." });
+
+        if (!await _db.KundeGehoertZumMandantenAsync(dto.KundeId))
+            return StatusCode(403, new { Nachricht = "Kunde gehört nicht zum Mandanten." });
+        if (dto.ProjektId.HasValue && !await _db.ProjektGehoertZumMandantenAsync(dto.ProjektId.Value))
+            return StatusCode(403, new { Nachricht = "Projekt gehört nicht zum Mandanten." });
+        if (!string.IsNullOrWhiteSpace(dto.ZugewiesenAnId) && !await _db.BenutzerGehoertZumMandantenAsync(dto.ZugewiesenAnId))
+            return StatusCode(403, new { Nachricht = "Zugewiesener Benutzer gehört nicht zum Mandanten." });
 
         var ticket = new Ticket
         {
@@ -148,6 +157,13 @@ public class TicketController : ControllerBase
     {
         var ticket = await _db.Tickets.FirstOrDefaultAsync(t => t.Id == id && !t.IstGeloescht);
         if (ticket is null) return NotFound(new { Nachricht = "Ticket nicht gefunden." });
+
+        if (dto.KundeId != Guid.Empty && !await _db.KundeGehoertZumMandantenAsync(dto.KundeId))
+            return StatusCode(403, new { Nachricht = "Kunde gehört nicht zum Mandanten." });
+        if (dto.ProjektId.HasValue && !await _db.ProjektGehoertZumMandantenAsync(dto.ProjektId.Value))
+            return StatusCode(403, new { Nachricht = "Projekt gehört nicht zum Mandanten." });
+        if (!string.IsNullOrWhiteSpace(dto.ZugewiesenAnId) && !await _db.BenutzerGehoertZumMandantenAsync(dto.ZugewiesenAnId))
+            return StatusCode(403, new { Nachricht = "Zugewiesener Benutzer gehört nicht zum Mandanten." });
 
         ticket.Titel = dto.Titel;
         ticket.Beschreibung = dto.Beschreibung;
@@ -193,7 +209,8 @@ public class TicketController : ControllerBase
         _logger.LogInformation("Ticket Status geändert | Id: {Id} | {Alt} → {Neu}", id, alterStatus, neuerStatus);
 
         // Email bildirimi
-        if (ticket.ZugewiesenAn?.Email is not null)
+        if (ticket.ZugewiesenAn?.Email is not null &&
+            ticket.ZugewiesenAn.MandantId == ticket.MandantId.ToString())
         {
             try
             {

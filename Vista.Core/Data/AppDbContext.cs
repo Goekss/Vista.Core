@@ -46,6 +46,25 @@ public class AppDbContext : IdentityDbContext<Benutzer>
     public DbSet<Abonnement> Abonnements => Set<Abonnement>();
     public DbSet<Zahlung> Zahlungen => Set<Zahlung>();
     public DbSet<Rechnung> Rechnungen => Set<Rechnung>();
+    public DbSet<VikaAktion> VikaAktionen => Set<VikaAktion>();
+    public DbSet<KanbanAufgabe> KanbanAufgaben => Set<KanbanAufgabe>();
+    public DbSet<Erinnerung> Erinnerungen => Set<Erinnerung>();
+    public DbSet<Termin> Termine => Set<Termin>();
+
+    // TR: Identity kullanıcılarında global filtre yok. Kullanıcı erişimi bu sorgu üzerinden
+    //     yapılarak başka kiracının kullanıcılarına erişim (IDOR) engellenir.
+    // DE: Identity-Benutzer haben keinen globalen Filter. Zugriff erfolgt über diese Abfrage,
+    //     damit fremde Mandantenbenutzer nicht erreichbar sind.
+    public IQueryable<Benutzer> MandantBenutzer
+    {
+        get
+        {
+            var mandantId = _currentMandantId?.ToString();
+            return mandantId is null
+                ? Users.Where(u => false)
+                : Users.Where(u => u.MandantId == mandantId);
+        }
+    }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

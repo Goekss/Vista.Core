@@ -82,7 +82,11 @@ public class ProjektController : ControllerBase
             p.AbschlussInProzent,
             p.IstAbgeschlossen,
             p.KundeId,
-            Benutzer = p.Benutzer.Select(b => new { b.Id, b.Vorname, b.Nachname, b.Email })
+            // TR: Eski kayıtlarda kalmış olabilecek yabancı kiracı kullanıcılarını gizle.
+            // DE: Fremde Mandantenbenutzer aus Altbeständen ausblenden.
+            Benutzer = p.Benutzer
+                .Where(b => b.MandantId == p.MandantId.ToString())
+                .Select(b => new { b.Id, b.Vorname, b.Nachname, b.Email })
         });
     }
 
@@ -91,6 +95,9 @@ public class ProjektController : ControllerBase
     {
         var mandantId = GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
+
+        if (!await _db.KundeGehoertZumMandantenAsync(dto.KundeId))
+            return StatusCode(403, new { Nachricht = "Kunde gehört nicht zum Mandanten." });
 
         var projekt = new Projekt
         {
@@ -108,7 +115,10 @@ public class ProjektController : ControllerBase
 
         if (dto.BenutzerIds.Count > 0)
         {
-            var benutzer = await _db.Users.Where(u => dto.BenutzerIds.Contains(u.Id)).ToListAsync();
+            var benutzer = await _db.BenutzerDesMandantenAsync(dto.BenutzerIds);
+            if (benutzer.Count != dto.BenutzerIds.Distinct().Count())
+                return StatusCode(403, new { Nachricht = "Mindestens ein Benutzer gehört nicht zum Mandanten." });
+
             projekt.Benutzer = benutzer;
         }
 
@@ -128,6 +138,9 @@ public class ProjektController : ControllerBase
 
         if (projekt is null) return NotFound(new { Nachricht = "Projekt nicht gefunden." });
 
+        if (!await _db.KundeGehoertZumMandantenAsync(dto.KundeId))
+            return StatusCode(403, new { Nachricht = "Kunde gehört nicht zum Mandanten." });
+
         projekt.Name = dto.Name;
         projekt.Beschreibung = dto.Beschreibung;
         projekt.Startdatum = dto.Startdatum;
@@ -141,7 +154,10 @@ public class ProjektController : ControllerBase
 
         if (dto.BenutzerIds.Count > 0)
         {
-            var benutzer = await _db.Users.Where(u => dto.BenutzerIds.Contains(u.Id)).ToListAsync();
+            var benutzer = await _db.BenutzerDesMandantenAsync(dto.BenutzerIds);
+            if (benutzer.Count != dto.BenutzerIds.Distinct().Count())
+                return StatusCode(403, new { Nachricht = "Mindestens ein Benutzer gehört nicht zum Mandanten." });
+
             projekt.Benutzer = benutzer;
         }
         else
@@ -181,7 +197,10 @@ public class ProjektController : ControllerBase
 
         if (projekt is null) return NotFound(new { Nachricht = "Projekt nicht gefunden." });
 
-        var benutzer = await _db.Users.Where(u => benutzerIds.Contains(u.Id)).ToListAsync();
+        var benutzer = await _db.BenutzerDesMandantenAsync(benutzerIds);
+        if (benutzer.Count != benutzerIds.Distinct().Count())
+            return StatusCode(403, new { Nachricht = "Mindestens ein Benutzer gehört nicht zum Mandanten." });
+
         projekt.Benutzer = benutzer;
         await _db.SaveChangesAsync();
 

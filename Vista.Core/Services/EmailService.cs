@@ -3,7 +3,7 @@ using MimeKit;
 
 namespace Vista.Core.Services;
 
-public class EmailService
+public class EmailService : IEmailService
 {
     private readonly IConfiguration _configuration;
     private readonly ILogger<EmailService> _logger;
@@ -33,7 +33,7 @@ public class EmailService
             </body>
             </html>";
 
-        await SendAsync(empfaengerEmail, betreff, inhalt);
+        await SendenAsync(empfaengerEmail, betreff, inhalt);
     }
 
     public async Task SendStatusChangeAsync(string empfaengerEmail, string ticketTitel, string alterStatus, string neuerStatus)
@@ -56,10 +56,10 @@ public class EmailService
             </body>
             </html>";
 
-        await SendAsync(empfaengerEmail, betreff, inhalt);
+        await SendenAsync(empfaengerEmail, betreff, inhalt);
     }
 
-    private async Task SendAsync(string empfaengerEmail, string betreff, string htmlInhalt)
+    public async Task SendenAsync(string empfaengerEmail, string betreff, string htmlInhalt)
     {
         var smtp = _configuration.GetSection("SmtpSettings");
 
