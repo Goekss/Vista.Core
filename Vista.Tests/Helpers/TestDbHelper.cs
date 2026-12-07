@@ -26,14 +26,17 @@ public static class TestDbHelper
         return new Mock<ILogger<T>>().Object;
     }
 
-    public static HttpContext CreateHttpContext(Guid? mandantId = null)
+    public static HttpContext CreateHttpContext(Guid? mandantId = null, string? benutzerId = null)
     {
         var httpContext = new DefaultHttpContext();
         if (mandantId.HasValue)
         {
             httpContext.Request.Headers["X-Mandant-Id"] = mandantId.Value.ToString();
 
-            var claims = new[] { new Claim("MandantId", mandantId.Value.ToString()) };
+            var claims = new List<Claim> { new("MandantId", mandantId.Value.ToString()) };
+            if (!string.IsNullOrWhiteSpace(benutzerId))
+                claims.Add(new Claim(ClaimTypes.NameIdentifier, benutzerId));
+
             var identity = new ClaimsIdentity(claims, "TestAuth");
             httpContext.User = new ClaimsPrincipal(identity);
         }

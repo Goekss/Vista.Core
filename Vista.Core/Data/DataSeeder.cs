@@ -58,6 +58,7 @@ public static class DataSeeder
                 Email = adminEmail,
                 Vorname = "System",
                 Nachname = "Admin",
+                Rolle = "SuperAdmin",
                 MandantId = resolvedMandantId,
                 EmailConfirmed = true,
                 LockoutEnabled = true
@@ -72,6 +73,13 @@ public static class DataSeeder
             if (!Guid.TryParse(existingAdmin.MandantId, out _))
             {
                 existingAdmin.MandantId = resolvedMandantId;
+                await userManager.UpdateAsync(existingAdmin);
+            }
+
+            // Bestehende Admin-Konten ohne Rollenfeld nachziehen (Frontend liest benutzer.Rolle).
+            if (string.IsNullOrWhiteSpace(existingAdmin.Rolle))
+            {
+                existingAdmin.Rolle = "SuperAdmin";
                 await userManager.UpdateAsync(existingAdmin);
             }
 

@@ -47,7 +47,7 @@ public class TenantSecurityAndAuthTests
     {
         // Arrange
         var dbName = $"MultiTenantDb_{Guid.NewGuid()}";
-        
+
         // Seed both tenants into the shared database
         using (var seedDb = TestDbHelper.CreateContext(null, dbName))
         {

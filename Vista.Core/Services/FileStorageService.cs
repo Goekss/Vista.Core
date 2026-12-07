@@ -76,8 +76,8 @@ public class FileStorageService
     /// <param name="oldFilePath">Eski dosya varsa silinmesi için (opsiyonel)</param>
     /// <returns>Başarı durumu ve URL</returns>
     public async Task<(bool Success, string? FileUrl, string? ErrorMessage)> UploadFileAsync(
-        IFormFile file, 
-        string folderName, 
+        IFormFile file,
+        string folderName,
         string uniqueId,
         string? oldFilePath = null)
     {

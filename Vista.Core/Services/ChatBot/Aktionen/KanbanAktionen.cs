@@ -18,10 +18,13 @@ public class KanbanBoardErstellenHandler : IVikaAktionsHandler
         var p = VikaAktionParameter.Lesen<KanbanBoardParameter>(aktion);
         if (string.IsNullOrWhiteSpace(p.ProjektName))
             throw new InvalidOperationException("ProjektName fehlt.");
+        if (p.KundeId == Guid.Empty)
+            throw new InvalidOperationException("KundeId fehlt — ein Board muss einem Kunden zugeordnet sein.");
 
         var projekt = new Projekt
         {
             MandantId = aktion.MandantId,
+            KundeId = p.KundeId,
             Name = p.ProjektName.Trim(),
             Beschreibung = p.Beschreibung ?? string.Empty,
             Startdatum = DateTime.UtcNow.Date,

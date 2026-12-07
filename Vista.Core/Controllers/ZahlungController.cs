@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Vista.Core.Data;
 using Vista.Core.DTOs.Zahlung;
 using Vista.Core.Enums;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 
 namespace Vista.Core.Controllers;
@@ -55,18 +56,7 @@ public class ZahlungController : ControllerBase
         var z = await _db.Zahlungen.FirstOrDefaultAsync(x => x.Id == id && !x.IstGeloescht);
         if (z is null) return NotFound();
 
-        return Ok(new ZahlungResponseDto
-        {
-            Id = z.Id,
-            MandantId = z.MandantId,
-            RechnungId = z.RechnungId,
-            Betrag = z.Betrag,
-            ZahlungsDatum = z.ZahlungsDatum,
-            Status = z.Status,
-            TransaktionId = z.TransaktionId,
-            IBAN = z.IBAN,
-            Hinweise = z.Hinweise
-        });
+        return Ok(Map(z));
     }
 
     /// <summary>
@@ -76,13 +66,13 @@ public class ZahlungController : ControllerBase
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Create([FromBody] ZahlungRequestDto dto)
     {
-        var mandantClaim = User.FindFirst("MandantId")?.Value;
-        if (!Guid.TryParse(mandantClaim, out var mandantId))
+        var mandantId = User.GetMandantId();
+        if (mandantId is null)
             return BadRequest("MandantId claim fehlt.");
 
         var entity = new Zahlung
         {
-            MandantId = mandantId,
+            MandantId = mandantId.Value,
             RechnungId = dto.RechnungId,
             Betrag = dto.Betrag,
             ZahlungsDatum = DateTime.UtcNow,
@@ -95,17 +85,7 @@ public class ZahlungController : ControllerBase
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Zahlung oluşturuldu (taslak) | Id: {Id} | Betrag: {Betrag}", entity.Id, entity.Betrag);
-        return CreatedAtAction(nameof(GetById), new { id = entity.Id }, new ZahlungResponseDto
-        {
-            Id = entity.Id,
-            MandantId = entity.MandantId,
-            RechnungId = entity.RechnungId,
-            Betrag = entity.Betrag,
-            ZahlungsDatum = entity.ZahlungsDatum,
-            Status = entity.Status,
-            IBAN = entity.IBAN,
-            Hinweise = entity.Hinweise
-        });
+        return CreatedAtAction(nameof(GetById), new { id = entity.Id }, Map(entity));
     }
 
     /// <summary>
@@ -125,4 +105,17 @@ public class ZahlungController : ControllerBase
         _logger.LogInformation("Zahlung status güncellendi | Id: {Id} | Status: {Status}", id, status);
         return NoContent();
     }
+
+    private static ZahlungResponseDto Map(Zahlung z) => new()
+    {
+        Id = z.Id,
+        MandantId = z.MandantId,
+        RechnungId = z.RechnungId,
+        Betrag = z.Betrag,
+        ZahlungsDatum = z.ZahlungsDatum,
+        Status = z.Status,
+        TransaktionId = z.TransaktionId,
+        IBAN = z.IBAN,
+        Hinweise = z.Hinweise
+    };
 }

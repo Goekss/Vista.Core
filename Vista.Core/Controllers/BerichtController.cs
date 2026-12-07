@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vista.Core.Data;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 
 namespace Vista.Core.Controllers;
@@ -45,7 +46,7 @@ public class BerichtController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Upload([FromForm] string titel, [FromForm] string version, IFormFile datei)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         if (datei is null || datei.Length == 0)
@@ -108,9 +109,4 @@ public class BerichtController : ControllerBase
         return NoContent();
     }
 
-    private Guid? GetMandantId()
-    {
-        var claim = User.FindFirst("MandantId")?.Value;
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
 }

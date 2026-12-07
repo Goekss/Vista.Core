@@ -8,6 +8,7 @@ using Microsoft.Extensions.Logging;
 using Moq;
 using Vista.Core.Controllers;
 using Vista.Core.Data;
+using Vista.Core.DTOs.Ansprechpartner;
 using Vista.Core.DTOs.Projekt;
 using Vista.Core.DTOs.Ticket;
 using Vista.Core.Hubs;

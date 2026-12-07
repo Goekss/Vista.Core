@@ -131,12 +131,48 @@ var chatModel = vikaConfig.Model;
 var embeddingModel = vikaConfig.EmbeddingModel;
 
 var kernelBuilder = Kernel.CreateBuilder();
+// TR: Sağlayıcı konfigürasyondan seçilir: "ollama" (lokal, ücretsiz) veya "openai"
+//     (OpenAI-uyumlu herhangi bir endpoint: OpenAI, Groq, LM Studio, vLLM...).
+//     Buluta geçiş kod değişikliği değil, sadece ortam değişkeni işidir.
+// DE: Provider wird per Konfiguration gewählt: "ollama" (lokal, kostenlos) oder "openai"
+//     (jeder OpenAI-kompatible Endpoint). Cloud-Wechsel = reine Konfigurationsfrage.
+var aiProvider = (vikaConfig.Provider ?? "ollama").Trim().ToLowerInvariant();
+var aiTimeout = TimeSpan.FromMinutes(5);
+
+if (aiProvider == "openai")
+{
+    var cloudKey = vikaConfig.CloudApiKey;
+    if (string.IsNullOrWhiteSpace(cloudKey))
+        throw new InvalidOperationException("Vika:CloudApiKey ist nicht gesetzt (Vika:Provider=openai).");
+
+    var cloudEndpoint = new Uri(
+        string.IsNullOrWhiteSpace(vikaConfig.CloudEndpoint)
+            ? "https://api.openai.com/v1"
+            : vikaConfig.CloudEndpoint);
+    var cloudHttpClient = new HttpClient { Timeout = aiTimeout };
+
+    kernelBuilder.AddOpenAIChatCompletion(
+        modelId: chatModel,
+        endpoint: cloudEndpoint,
+        apiKey: cloudKey,
+        orgId: null,
+        serviceId: null,
+        httpClient: cloudHttpClient);
+    Log.Information("VIKA Chat-Provider: openai ({Endpoint}) | Modell: {Modell}", cloudEndpoint, chatModel);
+}
+else
+{
 #pragma warning disable SKEXP0070
-kernelBuilder.AddOllamaChatCompletion(
-    modelId: chatModel,
-    endpoint: new Uri(ollamaEndpoint)
-);
+    // Ollama CPU'da ilk cevapta modeli yüklerken 100 sn varsayılan zaman aşımını aşabiliyor.
+    var ollamaHttpClient = new HttpClient
+    {
+        BaseAddress = new Uri(ollamaEndpoint),
+        Timeout = aiTimeout
+    };
+    kernelBuilder.AddOllamaChatCompletion(new OllamaSharp.OllamaApiClient(ollamaHttpClient, chatModel));
 #pragma warning restore SKEXP0070
+    Log.Information("VIKA Chat-Provider: ollama ({Endpoint}) | Modell: {Modell}", ollamaEndpoint, chatModel);
+}
 var kernel = kernelBuilder.Build();
 kernel.AutoFunctionInvocationFilters.Add(new MaxToolCallsFilter());
 
@@ -148,7 +184,7 @@ var qdrantEndpoint = builder.Configuration["Vika:QdrantEndpoint"];
 var qdrantApiKey = builder.Configuration["Vika:QdrantApiKey"] ?? string.Empty;
 var useQdrant = !string.IsNullOrEmpty(qdrantEndpoint) && builder.Environment.IsProduction();
 
-builder.Services.AddSingleton<IKernelMemory>(sp => 
+builder.Services.AddSingleton<IKernelMemory>(sp =>
 {
     try
     {
@@ -171,9 +207,9 @@ builder.Services.AddSingleton<IKernelMemory>(sp =>
         else
         {
             Log.Information("KernelMemory: SimpleVectorDb (Volatile)");
-            memoryBuilder.WithSimpleVectorDb(new Microsoft.KernelMemory.MemoryStorage.DevTools.SimpleVectorDbConfig 
-            { 
-                StorageType = Microsoft.KernelMemory.FileSystem.DevTools.FileSystemTypes.Volatile 
+            memoryBuilder.WithSimpleVectorDb(new Microsoft.KernelMemory.MemoryStorage.DevTools.SimpleVectorDbConfig
+            {
+                StorageType = Microsoft.KernelMemory.FileSystem.DevTools.FileSystemTypes.Volatile
             });
         }
 
@@ -230,12 +266,9 @@ builder.Services.AddSwaggerGen();
 
 // CORS: Frontend origin'lerini config/env üzerinden yönet.
 var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>();
-var fallbackOrigins = new[]
-{
-    "http://localhost:5173",
-    "http://192.168.0.45:5173"
-};
-var corsOrigins = (allowedOrigins is { Length: > 0 } ? allowedOrigins : fallbackOrigins)
+if (allowedOrigins is not { Length: > 0 })
+    Log.Warning("Cors:AllowedOrigins ist nicht konfiguriert — nur http://localhost:5173 wird zugelassen.");
+var corsOrigins = (allowedOrigins is { Length: > 0 } ? allowedOrigins : new[] { "http://localhost:5173" })
     .Where(o => !string.IsNullOrWhiteSpace(o))
     .Distinct(StringComparer.OrdinalIgnoreCase)
     .ToArray();

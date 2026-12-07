@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using System.Security.Claims;
+using Vista.Core.DTOs.Benutzer;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 using Vista.Core.Services;
 
@@ -26,7 +28,7 @@ public class BenutzerController : ControllerBase
     [HttpGet]
     public IActionResult GetAll()
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var list = _userManager.Users
@@ -51,7 +53,7 @@ public class BenutzerController : ControllerBase
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(string id)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var b = await _userManager.FindByIdAsync(id);
@@ -79,7 +81,7 @@ public class BenutzerController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] BenutzerCreateDto dto)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         if (!DarfRolleVergeben(dto.Rolle, out var fehler))
@@ -113,7 +115,7 @@ public class BenutzerController : ControllerBase
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(string id, [FromBody] BenutzerUpdateDto dto)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var benutzer = await _userManager.FindByIdAsync(id);
@@ -146,7 +148,7 @@ public class BenutzerController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(string id)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var benutzer = await _userManager.FindByIdAsync(id);
@@ -171,7 +173,7 @@ public class BenutzerController : ControllerBase
     [HttpPost("{id}/upload-avatar")]
     public async Task<IActionResult> UploadAvatar(string id, IFormFile avatarFile)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var benutzer = await _userManager.FindByIdAsync(id);
@@ -201,7 +203,7 @@ public class BenutzerController : ControllerBase
     [HttpDelete("{id}/delete-avatar")]
     public async Task<IActionResult> DeleteAvatar(string id)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var benutzer = await _userManager.FindByIdAsync(id);
@@ -222,10 +224,6 @@ public class BenutzerController : ControllerBase
         return Ok(new { Nachricht = "Avatar başarıyla silindi." });
     }
 
-    private string? GetMandantId()
-    {
-        return User.FindFirst("MandantId")?.Value;
-    }
 
     // TR: SuperAdmin dışındaki rolleri yalnızca Admin/SuperAdmin atayabilir; Manager rol atayamaz.
     // DE: Nur Admin/SuperAdmin dürfen Rollen vergeben (außer SuperAdmin); Manager darf keine Rollen vergeben.
@@ -257,23 +255,3 @@ public class BenutzerController : ControllerBase
     }
 }
 
-public class BenutzerCreateDto
-{
-    public string Email { get; set; } = string.Empty;
-    public string Passwort { get; set; } = string.Empty;
-    public string Vorname { get; set; } = string.Empty;
-    public string Nachname { get; set; } = string.Empty;
-    public string RufNummer { get; set; } = string.Empty;
-    public string Abteilung { get; set; } = string.Empty;
-    public string Rolle { get; set; } = string.Empty;
-}
-
-public class BenutzerUpdateDto
-{
-    public string Vorname { get; set; } = string.Empty;
-    public string Nachname { get; set; } = string.Empty;
-    public string RufNummer { get; set; } = string.Empty;
-    public string Abteilung { get; set; } = string.Empty;
-    public string Rolle { get; set; } = string.Empty;
-    public string Hinweise { get; set; } = string.Empty;
-}

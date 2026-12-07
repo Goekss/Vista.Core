@@ -77,12 +77,16 @@ public class VikaAgentAktionenTests
     public async Task KanbanBoard_ErstNachFreigabe_Angelegt()
     {
         using var db = TestDbHelper.CreateContext(_tenantA);
+        var kunde = new Kunde { MandantId = _tenantA, Unternehmen = "Alpha AG", Vorname = "A", Nachname = "B", Email = "a@alpha.local" };
+        db.Kunden.Add(kunde);
+        await db.SaveChangesAsync();
+
         var service = CreateService(db, new FakeEmail(), new FakeSms());
 
         var dto = await service.VorschlagenAsync(
             VikaAktionTypen.KanbanBoardErstellen,
             "Kanban-Board 'Alpha' erstellen",
-            new KanbanBoardParameter("Alpha", "Testboard", new List<string> { "Analyse", "Umsetzung" }),
+            new KanbanBoardParameter("Alpha", "Testboard", new List<string> { "Analyse", "Umsetzung" }, kunde.Id),
             _tenantA,
             "user-a");
 
@@ -96,6 +100,7 @@ public class VikaAgentAktionenTests
         var projekt = Assert.Single(db.Projekte.ToList());
         Assert.Equal("Alpha", projekt.Name);
         Assert.Equal(_tenantA, projekt.MandantId);
+        Assert.Equal(kunde.Id, projekt.KundeId);
 
         var aufgaben = db.KanbanAufgaben.ToList();
         Assert.Equal(2, aufgaben.Count);
@@ -264,7 +269,10 @@ public class VikaAgentAktionenTests
         var service = CreateService(db, new FakeEmail(), new FakeSms());
         var plugin = new KanbanPlugin(service, db, kontext);
 
-        var antwort = await plugin.BoardErstellen("Beta Board");
+        db.Kunden.Add(new Kunde { MandantId = _tenantA, Unternehmen = "Beta AG", Vorname = "B", Nachname = "A", Email = "b@beta.local" });
+        await db.SaveChangesAsync();
+
+        var antwort = await plugin.BoardErstellen("Beta Board", "Beta");
 
         Assert.Contains("Freigabe erforderlich", antwort);
         Assert.Empty(db.Projekte);

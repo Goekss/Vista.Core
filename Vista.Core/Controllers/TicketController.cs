@@ -6,6 +6,7 @@ using Vista.Core.Data;
 using Vista.Core.DTOs.Common;
 using Vista.Core.DTOs.Ticket;
 using Vista.Core.Hubs;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 using Vista.Core.Services;
 
@@ -120,7 +121,7 @@ public class TicketController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] TicketRequestDto dto)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
         if (dto.KundeId == Guid.Empty) return BadRequest(new { Nachricht = "KundeId fehlt." });
 
@@ -242,11 +243,6 @@ public class TicketController : ControllerBase
         return NoContent();
     }
 
-    private Guid? GetMandantId()
-    {
-        var claim = User.FindFirst("MandantId")?.Value;
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
 }
 
 public class TicketStatusChangeDto

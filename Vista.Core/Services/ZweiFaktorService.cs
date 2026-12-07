@@ -5,7 +5,6 @@ namespace Vista.Core.Services;
 public class ZweiFaktorService
 {
     private readonly IDistributedCache _cache;
-    private const int CodeLaenge = 6;
     private static readonly TimeSpan CodeGueltigkeitsDauer = TimeSpan.FromMinutes(5);
 
     public ZweiFaktorService(IDistributedCache cache)

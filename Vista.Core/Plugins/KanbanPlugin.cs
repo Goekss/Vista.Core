@@ -20,22 +20,42 @@ public class KanbanPlugin
     }
 
     [KernelFunction("kanban_board_erstellen")]
-    [Description("Erstellt ein neues Kanban-Projekt (Board). Erfordert die Freigabe durch den Benutzer.")]
+    [Description("Erstellt ein neues Kanban-Projekt (Board) für einen Kunden. Erfordert die Freigabe durch den Benutzer.")]
     public async Task<string> BoardErstellen(
         [Description("Name des Projekts/Boards")] string projektName,
+        [Description("Name des Kunden, zu dem das Board gehört")] string? kundeName = null,
         [Description("Optionale Beschreibung")] string? beschreibung = null,
         [Description("Optionale erste Aufgaben, mit Semikolon getrennt")] string? aufgaben = null,
         CancellationToken cancellationToken = default)
     {
         var mandantId = _kontext.MandantId ?? throw new InvalidOperationException("MandantId fehlt.");
+
+        var kunden = _db.Kunden.Where(k => !k.IstGeloescht);
+        var kunde = string.IsNullOrWhiteSpace(kundeName)
+            ? null
+            : await kunden.FirstOrDefaultAsync(k => k.Unternehmen.Contains(kundeName.Trim()), cancellationToken);
+
+        if (kunde is null)
+        {
+            var kandidaten = await kunden
+                .OrderBy(k => k.Unternehmen)
+                .Take(5)
+                .Select(k => k.Unternehmen)
+                .ToListAsync(cancellationToken);
+
+            return kandidaten.Count == 0
+                ? "Es existiert noch kein Kunde. Bitte lege zuerst einen Kunden an."
+                : $"Kunde '{kundeName}' wurde nicht gefunden. Verfügbare Kunden: {string.Join(", ", kandidaten)}. Bitte nenne den Kunden erneut.";
+        }
+
         var liste = string.IsNullOrWhiteSpace(aufgaben)
             ? null
             : aufgaben.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).ToList();
 
         var dto = await _aktionsService.VorschlagenAsync(
             VikaAktionTypen.KanbanBoardErstellen,
-            $"Kanban-Board '{projektName}' erstellen",
-            new KanbanBoardParameter(projektName, beschreibung, liste),
+            $"Kanban-Board '{projektName}' für Kunde '{kunde.Unternehmen}' erstellen",
+            new KanbanBoardParameter(projektName, beschreibung, liste, kunde.Id),
             mandantId,
             _kontext.BenutzerId,
             cancellationToken);

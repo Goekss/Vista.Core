@@ -2,6 +2,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vista.Core.Data;
+using Vista.Core.DTOs.Ansprechpartner;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 
 namespace Vista.Core.Controllers;
@@ -53,7 +55,7 @@ public class AnsprechpartnerController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] AnsprechpartnerRequestDto dto)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         if (!await _db.KundeGehoertZumMandantenAsync(dto.KundeId))
@@ -114,20 +116,4 @@ public class AnsprechpartnerController : ControllerBase
         _logger.LogInformation("Ansprechpartner soft-deleted | Id: {Id}", id);
         return NoContent();
     }
-
-    private Guid? GetMandantId()
-    {
-        var claim = User.FindFirst("MandantId")?.Value;
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
-}
-
-public class AnsprechpartnerRequestDto
-{
-    public Guid KundeId { get; set; }
-    public Guid? FilialeId { get; set; }
-    public string Name { get; set; } = string.Empty;
-    public string Telefon { get; set; } = string.Empty;
-    public string Email { get; set; } = string.Empty;
-    public string Abteilung { get; set; } = string.Empty;
 }

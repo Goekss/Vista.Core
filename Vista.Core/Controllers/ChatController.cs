@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.AspNetCore.SignalR;
 using Vista.Core.Data;
+using Vista.Core.Extensions;
 using Vista.Core.Hubs;
 using Vista.Core.Services;
 
@@ -27,7 +28,7 @@ public class ChatController : ControllerBase
 
     private Guid RequireMandantId()
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantId();
         if (mandantId == null)
             throw new Exception("MandantId Claim fehlt");
         return mandantId.Value;
@@ -178,7 +179,7 @@ public class ChatController : ControllerBase
             var user2Id = string.Compare(userId, zielBenutzerId) < 0 ? zielBenutzerId : userId;
 
             var existingRaum = await _db.ChatRaeume
-                .FirstOrDefaultAsync(r => r.IstDirektChat && r.MandantId == mandantId && 
+                .FirstOrDefaultAsync(r => r.IstDirektChat && r.MandantId == mandantId &&
                                           r.Benutzer1Id == user1Id && r.Benutzer2Id == user2Id && !r.IstGeloescht);
 
             if (existingRaum != null)
@@ -223,7 +224,7 @@ public class ChatController : ControllerBase
 
             var raum = await _db.ChatRaeume
                 .FirstOrDefaultAsync(r => r.Id == raumId && r.MandantId == mandantId && !r.IstGeloescht);
-            
+
             if (raum == null) return NotFound("Raum nicht gefunden");
 
             var uniqueId = Guid.NewGuid().ToString();
@@ -273,9 +274,4 @@ public class ChatController : ControllerBase
         }
     }
 
-    private Guid? GetMandantId()
-    {
-        var claim = User.FindFirst("MandantId")?.Value;
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
 }

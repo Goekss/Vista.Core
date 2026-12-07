@@ -17,10 +17,10 @@ public class ChatHub : Hub
     private static readonly ConcurrentDictionary<string, ConcurrentDictionary<string, HashSet<string>>> _rooms = new();
     // connectionId -> Set<raumId> (für Cleanup bei Disconnect)
     private static readonly ConcurrentDictionary<string, HashSet<string>> _connectionRooms = new();
-    
+
     // mandantId -> userId -> Set<connectionId>
     private static readonly ConcurrentDictionary<Guid, ConcurrentDictionary<string, HashSet<string>>> _onlineUsers = new();
-    
+
     private static readonly object _lock = new();
 
     public ChatHub(AppDbContext db)
@@ -141,14 +141,14 @@ public class ChatHub : Hub
         await Clients.OthersInGroup(raumId).SendAsync("UserTyping", new { userId, raumId });
     }
 
-    public async Task<IEnumerable<string>> GetOnlineUsers()
+    public Task<IEnumerable<string>> GetOnlineUsers()
     {
         var mandantId = GetMandantId();
         if (mandantId != Guid.Empty && _onlineUsers.TryGetValue(mandantId, out var users))
         {
-            return users.Keys.ToArray();
+            return Task.FromResult<IEnumerable<string>>(users.Keys.ToArray());
         }
-        return Enumerable.Empty<string>();
+        return Task.FromResult(Enumerable.Empty<string>());
     }
 
     public override async Task OnConnectedAsync()

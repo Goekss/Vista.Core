@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Vista.Core.Data;
 using Vista.Core.DTOs.Common;
 using Vista.Core.DTOs.Kunde;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 using Vista.Core.Services;
 
@@ -95,7 +96,7 @@ public class KundeController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] KundeRequestDto dto)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var kunde = new Kunde
@@ -177,8 +178,8 @@ public class KundeController : ControllerBase
         if (kunde is null) return NotFound(new { Nachricht = "Kunde nicht gefunden." });
 
         var (success, fileUrl, errorMessage) = await _fileStorage.UploadFileAsync(
-            logoFile, 
-            FileStorageService.LogosFolder, 
+            logoFile,
+            FileStorageService.LogosFolder,
             id.ToString(),
             kunde.Logo // Eski logoyu sil
         );
@@ -220,9 +221,4 @@ public class KundeController : ControllerBase
         return Ok(new { Nachricht = "Logo başarıyla silindi." });
     }
 
-    private Guid? GetMandantId()
-    {
-        var claim = User.FindFirst("MandantId")?.Value;
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
 }

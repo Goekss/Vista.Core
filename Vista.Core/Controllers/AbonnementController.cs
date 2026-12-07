@@ -5,6 +5,7 @@ using System.Security.Claims;
 using Vista.Core.Data;
 using Vista.Core.DTOs.Abonnement;
 using Vista.Core.Enums;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 
 namespace Vista.Core.Controllers;
@@ -54,30 +55,20 @@ public class AbonnementController : ControllerBase
         var a = await _db.Abonnements.FirstOrDefaultAsync(x => x.Id == id && !x.IstGeloescht);
         if (a is null) return NotFound();
 
-        return Ok(new AbonnementResponseDto
-        {
-            Id = a.Id,
-            MandantId = a.MandantId,
-            Plan = a.Plan,
-            PlanName = a.PlanName,
-            Preis = a.Preis,
-            StartDatum = a.StartDatum,
-            EndDatum = a.EndDatum,
-            IstAktiv = a.IstAktiv
-        });
+        return Ok(Map(a));
     }
 
     [HttpPost]
     [Authorize(Roles = "SuperAdmin,Admin")]
     public async Task<IActionResult> Create([FromBody] AbonnementRequestDto dto)
     {
-        var mandantClaim = User.FindFirst("MandantId")?.Value;
-        if (!Guid.TryParse(mandantClaim, out var mandantId))
+        var mandantId = User.GetMandantId();
+        if (mandantId is null)
             return BadRequest("MandantId claim fehlt.");
 
         var entity = new Abonnement
         {
-            MandantId = mandantId,
+            MandantId = mandantId.Value,
             Plan = dto.Plan,
             PlanName = dto.PlanName,
             Preis = dto.Preis,
@@ -90,17 +81,7 @@ public class AbonnementController : ControllerBase
         await _db.SaveChangesAsync();
 
         _logger.LogInformation("Abonnement oluşturuldu | Id: {Id} | Plan: {Plan}", entity.Id, entity.PlanName);
-        return CreatedAtAction(nameof(GetById), new { id = entity.Id }, new AbonnementResponseDto
-        {
-            Id = entity.Id,
-            MandantId = entity.MandantId,
-            Plan = entity.Plan,
-            PlanName = entity.PlanName,
-            Preis = entity.Preis,
-            StartDatum = entity.StartDatum,
-            EndDatum = entity.EndDatum,
-            IstAktiv = entity.IstAktiv
-        });
+        return CreatedAtAction(nameof(GetById), new { id = entity.Id }, Map(entity));
     }
 
     [HttpPut("{id}")]
@@ -155,4 +136,16 @@ public class AbonnementController : ControllerBase
 
         return Ok(plaene);
     }
+
+    private static AbonnementResponseDto Map(Abonnement a) => new()
+    {
+        Id = a.Id,
+        MandantId = a.MandantId,
+        Plan = a.Plan,
+        PlanName = a.PlanName,
+        Preis = a.Preis,
+        StartDatum = a.StartDatum,
+        EndDatum = a.EndDatum,
+        IstAktiv = a.IstAktiv
+    };
 }

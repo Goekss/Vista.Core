@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Vista.Core.Data;
 using Vista.Core.DTOs.Common;
 using Vista.Core.DTOs.Projekt;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 
 namespace Vista.Core.Controllers;
@@ -93,7 +94,7 @@ public class ProjektController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] ProjektRequestDto dto)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         if (!await _db.KundeGehoertZumMandantenAsync(dto.KundeId))
@@ -208,9 +209,4 @@ public class ProjektController : ControllerBase
         return Ok(new { Nachricht = $"{benutzer.Count} Benutzer zugewiesen." });
     }
 
-    private Guid? GetMandantId()
-    {
-        var claim = User.FindFirst("MandantId")?.Value;
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
 }

@@ -184,6 +184,15 @@ public class VikaChatBotService
     {
         var history = new ChatHistory();
         history.AddSystemMessage(SystemPrompt);
+
+        // TR: Modelin "bugün/yarın/3 gün sonra" gibi ifadeleri doğru hesaplaması için gerçek zaman verilir.
+        // DE: Damit das Modell relative Zeitangaben korrekt berechnet, bekommt es das echte Datum.
+        var (jetzt, zone) = AktuelleZeit();
+        history.AddSystemMessage(
+            $"Aktuelles Datum und Uhrzeit: {jetzt:dddd, dd.MM.yyyy HH:mm} ({zone}). " +
+            "Berechne relative Zeitangaben (heute, morgen, in N Tagen/Stunden) von diesem Zeitpunkt aus. " +
+            "Liefere Fälligkeiten/Termine als ISO-8601 (yyyy-MM-ddTHH:mm:ss).");
+
         if (!string.IsNullOrWhiteSpace(languageHint))
             history.AddSystemMessage(languageHint);
 
@@ -204,6 +213,24 @@ public class VikaChatBotService
 
         history.AddUserMessage(nachricht);
         return history;
+    }
+
+    private (DateTime Zeit, string Zone) AktuelleZeit()
+    {
+        var zoneId = _configuration["Vika:Zeitzone"];
+        if (string.IsNullOrWhiteSpace(zoneId))
+            return (DateTime.UtcNow, "UTC");
+
+        try
+        {
+            var zone = TimeZoneInfo.FindSystemTimeZoneById(zoneId);
+            return (TimeZoneInfo.ConvertTimeFromUtc(DateTime.UtcNow, zone), zoneId);
+        }
+        catch (TimeZoneNotFoundException)
+        {
+            _logger.LogWarning("Unbekannte Zeitzone '{Zone}' — fallback auf UTC.", zoneId);
+            return (DateTime.UtcNow, "UTC");
+        }
     }
 
     private OllamaPromptExecutionSettings ErstelleAusfuehrungseinstellungen(bool allowTools)
@@ -276,18 +303,6 @@ public class VikaChatBotService
     private static AnfrageRoute BestimmeRoute(string nachricht)
     {
         return IstDatenFrage(nachricht) ? AnfrageRoute.Data : AnfrageRoute.Conversation;
-    }
-
-    private static bool BrauchtRagBeleg(string nachricht)
-    {
-        var n = nachricht.ToLowerInvariant();
-        string[] aggregate =
-        [
-            "wie viel", "wieviele", "wieviel", "anzahl", "count",
-            "statistik", "overview", "übersicht", "uebersicht"
-        ];
-
-        return !aggregate.Any(n.Contains);
     }
 
     private static bool IstDatenFrage(string nachricht)

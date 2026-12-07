@@ -136,10 +136,21 @@ public class VikaAktionsService
         catch (Exception ex)
         {
             _logger.LogError(ex, "VIKA Aktion fehlgeschlagen | Id: {Id} | Typ: {Typ}", aktion.Id, aktion.Typ);
-            aktion.Status = VikaAktionStatus.Fehlgeschlagen;
-            aktion.Fehler = ex.Message;
+
+            // TR: Handler yarıda kaldıysa ChangeTracker'da kaydedilemeyen varlıklar kalır; temizleyip
+            //     aksiyonu yeniden yükleyerek hata durumunu kalıcı yazıyoruz (aksi halde 500 döner).
+            // DE: Nach einem Fehler bleiben nicht speicherbare Entities im ChangeTracker; wir leeren ihn,
+            //     laden die Aktion neu und persistieren den Fehlerstatus (sonst 500).
+            _db.ChangeTracker.Clear();
+
+            var erneut = await FindeAsync(id, cancellationToken);
+            if (erneut is null)
+                return null;
+
+            erneut.Status = VikaAktionStatus.Fehlgeschlagen;
+            erneut.Fehler = ex.Message;
             await _db.SaveChangesAsync(cancellationToken);
-            return Ergebnis(aktion, false);
+            return Ergebnis(erneut, false);
         }
     }
 

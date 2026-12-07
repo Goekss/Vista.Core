@@ -25,7 +25,11 @@ services:
       - SmtpSettings__User=${SMTP_USER}
       - SmtpSettings__Pass=${SMTP_PASS}
       - Redis__Configuration=redis:6379
+      - Cookies__Secure=${COOKIES_SECURE:-true}
       - Vika__OllamaEndpoint=http://ollama:11434
+      - Vika__Provider=${VIKA_PROVIDER:-ollama}
+      - Vika__CloudEndpoint=${VIKA_CLOUD_ENDPOINT:-}
+      - Vika__CloudApiKey=${VIKA_CLOUD_APIKEY:-}
       - Vika__Model=${VIKA_MODEL:-qwen2.5:7b}
       - Vika__EmbeddingModel=${VIKA_EMBEDDING_MODEL:-nomic-embed-text}
       - Vika__QdrantEndpoint=http://qdrant:6333

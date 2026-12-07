@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vista.Core.Data;
 using Vista.Core.DTOs.Auth;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 using Vista.Core.Services;
 
@@ -20,6 +21,7 @@ public class AuthController : ControllerBase
     private readonly EmailService _emailService;
     private readonly ILogger<AuthController> _logger;
     private readonly IWebHostEnvironment _env;
+    private readonly IConfiguration _configuration;
     private readonly AppDbContext _db;
 
     public AuthController(
@@ -30,6 +32,7 @@ public class AuthController : ControllerBase
         EmailService emailService,
         ILogger<AuthController> logger,
         IWebHostEnvironment env,
+        IConfiguration configuration,
         AppDbContext db)
     {
         _userManager = userManager;
@@ -39,6 +42,7 @@ public class AuthController : ControllerBase
         _emailService = emailService;
         _logger = logger;
         _env = env;
+        _configuration = configuration;
         _db = db;
     }
 
@@ -107,9 +111,9 @@ public class AuthController : ControllerBase
         _logger.LogInformation("Benutzer {Email} erfolgreich angemeldet", dto.Email);
 
         // MandantId artık kullanıcıdan geliyor
-        return Ok(new 
-        { 
-            Nachricht = "Erfolgreich angemeldet.", 
+        return Ok(new
+        {
+            Nachricht = "Erfolgreich angemeldet.",
             AccessToken = tokens.AccessToken,
             RefreshToken = tokens.RefreshToken,
             AccessTokenAblauf = tokens.AccessTokenAblauf,
@@ -138,9 +142,9 @@ public class AuthController : ControllerBase
         SetTokenCookies(tokens);
 
         // Token'ı response'da da döndür
-        return Ok(new 
-        { 
-            Nachricht = "Token erfolgreich erneuert.", 
+        return Ok(new
+        {
+            Nachricht = "Token erfolgreich erneuert.",
             AccessToken = tokens.AccessToken,
             RefreshToken = tokens.RefreshToken,
             AccessTokenAblauf = tokens.AccessTokenAblauf
@@ -206,7 +210,7 @@ public class AuthController : ControllerBase
     [HttpGet("locked-users")]
     public async Task<IActionResult> GetLockedUsers()
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var alleBenutzer = _userManager.Users
@@ -239,7 +243,7 @@ public class AuthController : ControllerBase
     [HttpPost("unlock/{email}")]
     public async Task<IActionResult> UnlockUser(string email)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantIdRoh();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var benutzer = await _userManager.FindByEmailAsync(email);
@@ -254,23 +258,21 @@ public class AuthController : ControllerBase
         return Ok(new { Nachricht = $"Benutzer {email} wurde erfolgreich entsperrt." });
     }
 
-    private string? GetMandantId()
-    {
-        return User.FindFirst("MandantId")?.Value;
-    }
 
     /// <summary>
     /// Token'ları httpOnly cookie olarak set eder (ADIM 3.10)
     /// </summary>
     private void SetTokenCookies(AuthResponseDto tokens)
     {
-        var isDev = _env.IsDevelopment();
+        // HTTPS olmadan tarayıcı "Secure" cookie'yi atar; dev/docker kurulumu bunu kapatabilir.
+        var secure = _configuration.GetValue<bool?>("Cookies:Secure") ?? !_env.IsDevelopment();
+        var sameSite = _env.IsDevelopment() ? SameSiteMode.Lax : SameSiteMode.Strict;
 
         Response.Cookies.Append("accessToken", tokens.AccessToken, new CookieOptions
         {
             HttpOnly = true,
-            Secure = !isDev,
-            SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.Strict,
+            Secure = secure,
+            SameSite = sameSite,
             Path = "/",
             Expires = tokens.AccessTokenAblauf
         });
@@ -278,8 +280,8 @@ public class AuthController : ControllerBase
         Response.Cookies.Append("refreshToken", tokens.RefreshToken, new CookieOptions
         {
             HttpOnly = true,
-            Secure = !isDev,
-            SameSite = isDev ? SameSiteMode.Lax : SameSiteMode.Strict,
+            Secure = secure,
+            SameSite = sameSite,
             Path = "/api/auth",
             Expires = DateTimeOffset.UtcNow.AddDays(7)
         });

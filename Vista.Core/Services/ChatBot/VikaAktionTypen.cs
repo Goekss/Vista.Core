@@ -49,7 +49,7 @@ public static class VikaAktionsAntwort
            "Es wurde noch nichts ausgeführt; der Benutzer muss die Aktion bestätigen.";
 }
 
-public record KanbanBoardParameter(string ProjektName, string? Beschreibung, List<string>? Aufgaben);
+public record KanbanBoardParameter(string ProjektName, string? Beschreibung, List<string>? Aufgaben, Guid KundeId);
 public record KanbanAufgabeParameter(Guid ProjektId, string Titel, string? Spalte, string? Beschreibung, string? ZugewiesenAnId, DateTime? FaelligAm);
 public record BerichtParameter(string Titel, string Inhalt, string? Version);
 public record MailParameter(string An, string Betreff, string Inhalt);

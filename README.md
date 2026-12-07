@@ -209,7 +209,7 @@ docker exec -it vistacore-ollama ollama pull nomic-embed-text
 
 ---
 
-### 🧪 61 Tests (xUnit: Controller, Sicherheit & ViKa)
+### 🧪 87 Tests (xUnit: Controller, Sicherheit & ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
@@ -219,6 +219,7 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 * ✅ **Eigentümerschaft:** Fremde Kunden-/Projekt-/Benutzer-Referenzen werden bei Schreibzugriffen mit `403` abgewiesen.
 * ✅ **2FA & JWT:** Code-Validierung und Token-Erzeugung.
 * ✅ **Rollen-Attribute:** Admin/SuperAdmin-Schutz auf sensiblen Controllern (ein NurLesen-Schreibschutz ist noch nicht aktiv).
+* ✅ **Eingabevalidierung:** FluentValidation-Regeln für Auth, Kunde, Projekt, Ticket, Ticket-Nachricht, Zahlung, Abonnement, Ansprechpartner und Benutzer — ungültige Payloads enden mit `400`.
 * ✅ **ViKa:** Modell-/Ollama-Status, Freigabe-Workflow (einmalige Ausführung), Erinnerungs-Worker und Plugin-Gating.
 
 ---
@@ -440,7 +441,7 @@ docker exec -it vistacore-ollama ollama pull nomic-embed-text
 
 ---
 
-### 🧪 61 Test (xUnit: Controller, Güvenlik ve ViKa)
+### 🧪 87 Test (xUnit: Controller, Güvenlik ve ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
@@ -450,6 +451,7 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 * ✅ **Sahiplik:** Yabancı müşteri/proje/kullanıcı referansları yazma işlemlerinde `403` ile reddedilir.
 * ✅ **2FA & JWT:** Kod doğrulama ve token üretimi.
 * ✅ **Rol nitelikleri:** Hassas controller'larda Admin/SuperAdmin koruması (NurLesen yazma kısıtı henüz aktif değil).
+* ✅ **Girdi doğrulama:** Auth, Kunde, Projekt, Ticket, Ticket-Nachricht, Zahlung, Abonnement, Ansprechpartner ve Benutzer için FluentValidation kuralları — geçersiz payload'lar `400` döner.
 * ✅ **ViKa:** Model/Ollama durumu, onay akışı (tek seferlik çalıştırma), hatırlatma worker'ı ve plugin gating.
 
 ---
@@ -671,7 +673,7 @@ docker exec -it vistacore-ollama ollama pull nomic-embed-text
 
 ---
 
-### 🧪 61 Tests (xUnit: Controllers, Security & ViKa)
+### 🧪 87 Tests (xUnit: Controllers, Security & ViKa)
 
 ```bash
 dotnet test Vista.Tests/Vista.Tests.csproj
@@ -681,6 +683,7 @@ dotnet test Vista.Tests/Vista.Tests.csproj
 * ✅ **Ownership:** foreign customer/project/user references are rejected with `403` on writes.
 * ✅ **2FA & JWT:** code validation and token generation.
 * ✅ **Role attributes:** Admin/SuperAdmin protection on sensitive controllers (a NurLesen write lock is not active yet).
+* ✅ **Input validation:** FluentValidation rules for auth, customer, project, ticket, ticket message, payment, subscription, contact and user payloads — invalid bodies return `400`.
 * ✅ **ViKa:** model/Ollama status, approval workflow (single execution), reminder worker and plugin gating.
 
 ---

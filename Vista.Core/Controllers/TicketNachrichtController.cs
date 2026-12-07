@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Vista.Core.Data;
+using Vista.Core.DTOs.Ticket;
+using Vista.Core.Extensions;
 using Vista.Core.Models;
 
 namespace Vista.Core.Controllers;
@@ -43,7 +45,7 @@ public class TicketNachrichtController : ControllerBase
     [HttpPost]
     public async Task<IActionResult> Create([FromBody] TicketNachrichtRequestDto dto)
     {
-        var mandantId = GetMandantId();
+        var mandantId = User.GetMandantId();
         if (mandantId is null) return BadRequest(new { Nachricht = "MandantId fehlt." });
 
         var benutzerId = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
@@ -67,17 +69,4 @@ public class TicketNachrichtController : ControllerBase
         _logger.LogInformation("TicketNachricht erstellt | TicketId: {TicketId} | Id: {Id}", dto.TicketId, nachricht.Id);
         return Created("", new { nachricht.Id });
     }
-
-    private Guid? GetMandantId()
-    {
-        var claim = User.FindFirst("MandantId")?.Value;
-        return Guid.TryParse(claim, out var id) ? id : null;
-    }
-}
-
-public class TicketNachrichtRequestDto
-{
-    public Guid TicketId { get; set; }
-    public string Inhalt { get; set; } = string.Empty;
-    public bool IstInternNotiz { get; set; }
 }
